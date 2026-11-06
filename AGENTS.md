@@ -55,6 +55,20 @@ reads only its process environment (no dotenv loading). It refuses to start, nam
 when `ANTHROPIC_API_KEY`, `INTERNAL_SERVICE_TOKEN` or `CADASTRO_DATABASE_URL` is missing or empty.
 Migrations (`src/cadastro/store/migracoes/*.sql`) are applied at startup under an advisory lock.
 
+## Demo
+
+With the stack running (parent `docker compose up --build`, seed imported) and the worker on:
+
+```bash
+docker compose exec cadastro uv run --no-sync python scripts/demo.py   # inside the Compose network
+# or, with the service running on the host:
+CADASTRO_URL=http://127.0.0.1:8000 INTERNAL_SERVICE_TOKEN=... uv run python scripts/demo.py
+```
+
+It sends the fixed sample of real requests (`tests/fixtures/pedidos_amostra.json`) and prints the path,
+class, output and the question for each one. Without `ANTHROPIC_API_KEY` the service does not start;
+the automated end-to-end test (`tests/test_ponta_a_ponta.py`) covers the same sample with the fake LLM.
+
 ## Conventions
 
 - Identifiers, comments, docstrings, commits and docs in English; user-facing strings (API messages,
@@ -71,8 +85,27 @@ Migrations (`src/cadastro/store/migracoes/*.sql`) are applied at startup under a
 
 ## Contracts
 
-`GET /health` is public and dependency-free. The OpenAPI document is served at `/openapi.json`.
-Cross-service schemas live in the parent `contracts/` (changes need Miqueias and Yuri).
+`GET /health` is public and dependency-free. The OpenAPI document is versioned in `openapi.json`
+(a test fails when it drifts from the routes); regenerate it with
+`uv run python scripts/exportar_openapi.py`.
+
+| Route | Role | Meaning |
+|---|---|---|
+| `POST /v1/pedidos` (+ `Idempotency-Key`) | solicitante | Register a request; 202, the pipeline runs in the background |
+| `GET /v1/pedidos/{id}` | solicitante (own) / cadastrista | Status, decision, side-by-side comparison, evidence, steps |
+| `POST /v1/pedidos/{id}/respostas` | solicitante (own) | Answer to "falta informação" or "não sei" |
+| `POST /v1/pedidos/{id}/cancelar` | solicitante (own) / cadastrista | Status CANCELADO |
+| `POST /v1/pedidos/{id}/resolucoes` | cadastrista | USAR_CODIGO / TRATAR_COMO_NOVO / DEVOLVER / REPROCESSAR |
+| `GET /v1/filas/{fila}` | cadastrista | POSSIVEL_DUPLICATA, ITEM_NOVO, SEM_PDM, FALHA_TECNICA, INFORMACAO_INSUFICIENTE |
+| `POST /v1/materiais` | cadastrista | Create a material from a queued request (validated, evidence approved) |
+| `PUT /v1/materiais/{codigo}` | cadastrista | Apply an APPROVED proposal |
+| `GET /v1/materiais/{codigo}` | solicitante / cadastrista | Material, attribute states, evidence, links |
+| `POST /v1/equivalencias`, `/{id}/desativar` | cadastrista | Link (never a merge) and its deactivation |
+| `GET /v1/propostas`, `POST /{id}/aprovar`, `/{id}/rejeitar` | cadastrista | Proposals and their history |
+| `GET /v1/eventos?status=pendente`, `POST /v1/eventos/{id}/ack` | servico (`busca-service`) | Outbox polling |
+
+There is no `DELETE` route. Cross-service schemas live in the parent `contracts/` (changes need
+Miqueias and Yuri); the busca-service client follows the proposed v1 schemas.
 
 ## Data
 
