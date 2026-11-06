@@ -101,3 +101,17 @@ async def test_recusa_arquivo_que_nao_e_do_etl(banco, tmp_path):
     sqlite3.connect(caminho).close()
     with pytest.raises(ImportacaoInvalida):
         importar(caminho, URL_TESTE)
+
+
+async def test_carrega_pdm_do_banco(banco, tmp_path):
+    from cadastro.pdm.modelo import carregar_pdm
+
+    caminho = tmp_path / "materiais.sqlite"
+    _sqlite_etl(caminho)
+    importar(caminho, URL_TESTE)
+    async with banco.connection() as conn:
+        pdm = await carregar_pdm(conn)
+    classe = pdm.classe("PDM001")
+    assert classe.atributos[0].valores_permitidos == ("10.9", "5.8", "8.8")
+    assert classe.ncms == frozenset({"7318.15.00"}) and "PC" in pdm.unidades
+    assert classe.substantivos == ["PARAFUSO SEXTAVADO"]
