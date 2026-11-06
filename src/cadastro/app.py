@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from psycopg_pool import AsyncConnectionPool
 
-from cadastro.api import saude
+from cadastro.api import rotas, saude
 from cadastro.api.erros import registrar_handlers
 from cadastro.llm.cliente import ClienteAnthropic, ClienteLLM
 from cadastro.normaliza.classe import HeuristicaClasse
@@ -83,4 +83,5 @@ def create_app(
     )
     registrar_handlers(app)
     app.include_router(saude.router)
+    app.include_router(rotas.router)
     return app
