@@ -22,7 +22,8 @@ ModoAtributo = Literal["informado_pelo_solicitante", "extraido", "inferido_de_no
 MetodoEvidencia = Literal[
     "extraido", "inferido_de_norma", "informado_pelo_solicitante", "copiado_da_base"
 ]
-TipoFonte = Literal["PEDIDO", "ANEXO", "PDM", "BASE", "CATALOGO_FABRICANTE", "NORMA", "CA_MTE"]
+# CADASTRISTA: a value set by the cadastrista, always with the document she relied on (plan D25).
+TipoFonte = Literal["PEDIDO", "ANEXO", "PDM", "BASE", "CATALOGO_FABRICANTE", "NORMA", "CA_MTE", "CADASTRISTA"]
 Caminho = Literal["NORMAL", "FORA_DO_PDM"]
 
 
