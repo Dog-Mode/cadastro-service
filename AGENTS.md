@@ -34,6 +34,7 @@ uv sync                                   # install
 uv run pytest -q                          # tests (no real key needed; `db` tests skip without a DB)
 uv run cadastro-service                   # run; needs the variables in .env.example in the environment
 uv run cadastro-importar --sqlite <etl/data/processed/materiais.sqlite>   # one-off seed import
+uv run cadastro-carregar-ncm --arquivo dados/ncm/ncm_AAAA-MM-DD.json    # official NCM table (see dados/ncm/README.md)
 docker build -t dogmode-cadastro .        # container
 ```
 
