@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     busca_timeout_s: float = 5.0
     enriquece_timeout_s: float = 30.0
     allowlist_dominios_path: str = ""
+    fora_do_pdm_limiar_n: int = 3
+    cadastro_candidatos_extrair_max: int = 3
+    cadastro_worker_ativo: bool = True
+    cadastro_worker_intervalo_s: float = 1.0
     cadastro_bind_addr: str = "0.0.0.0:8000"
     log_level: str = "INFO"
 

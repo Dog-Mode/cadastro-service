@@ -1,5 +1,6 @@
 """Application factory."""
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -10,6 +11,10 @@ from psycopg_pool import AsyncConnectionPool
 from cadastro.api import saude
 from cadastro.api.erros import registrar_handlers
 from cadastro.llm.cliente import ClienteAnthropic, ClienteLLM
+from cadastro.normaliza.classe import HeuristicaClasse
+from cadastro.orquestrador.pipeline import Contexto
+from cadastro.orquestrador.worker import loop_worker
+from cadastro.pdm.modelo import carregar_pdm
 from cadastro.portas import Portas, criar_portas
 from cadastro.settings import Settings
 from cadastro.store.db import aplicar_migracoes, criar_pool
@@ -44,9 +49,25 @@ def create_app(
             async with app.state.pool.connection() as conn:
                 await aplicar_migracoes(conn)
         app.state.portas = portas or criar_portas(settings, app.state.pool)
+        async with app.state.pool.connection() as conn:
+            pdm = await carregar_pdm(conn)
+        app.state.ctx = Contexto(
+            pool=app.state.pool, settings=settings, pdm=pdm, heuristica=HeuristicaClasse(pdm),
+            llm=app.state.llm, portas=app.state.portas, allowlist=app.state.allowlist,
+        )
+        tarefa = (
+            asyncio.create_task(loop_worker(app.state.ctx, settings.cadastro_worker_intervalo_s))
+            if settings.cadastro_worker_ativo else None
+        )
         try:
             yield
         finally:
+            if tarefa:
+                tarefa.cancel()
+                try:
+                    await tarefa
+                except asyncio.CancelledError:
+                    logger.info("Worker task cancelled on shutdown")
             if portas is None:
                 await app.state.portas.fechar()
             if proprio:
