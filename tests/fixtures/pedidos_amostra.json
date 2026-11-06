@@ -1,0 +1,65 @@
+[
+ {
+  "id": "SC-202600001",
+  "canal": "PORTAL",
+  "texto": "favor cadastrar bucha excentrico britador conico RAPTOR 450 flsmidth 1626003064 bronze tm23 para a parada programada",
+  "anexo_tipo": null,
+  "anexo": null
+ },
+ {
+  "id": "SC-202600011",
+  "canal": "PLANILHA",
+  "texto": "Precisamos de parafuso sextavado metrica fina 180 mm 8.8 aco carbono galvanizado a fogo din 933 para a correia tc-04",
+  "anexo_tipo": null,
+  "anexo": null
+ },
+ {
+  "id": "SC-202600037",
+  "canal": "PORTAL",
+  "texto": "Preciso cadastrar parafuso sextavado metrica grossa m12 150 mm 5.8 aco carbono zincado branco din 933",
+  "anexo_tipo": null,
+  "anexo": null
+ },
+ {
+  "id": "SC-202600131",
+  "canal": "PORTAL",
+  "texto": "Cadastrar rolamento rígido esferas 6211-zz 55mm 21mm metalica ambos lados normal pro caminhão 793",
+  "anexo_tipo": null,
+  "anexo": null
+ },
+ {
+  "id": "SC-202600002",
+  "canal": "EMAIL",
+  "texto": "Segue ficha técnica em anexo.",
+  "anexo_tipo": "FICHA TECNICA",
+  "anexo": "FICHA TÉCNICA\nProduto: Retentor\nDiametro eixo: 60 mm\nDiametro alojamento: 80 mm\nLargura: 15mm\nTipo: ba\nFabricante: FREUDENBERG"
+ },
+ {
+  "id": "SC-202600170",
+  "canal": "EMAIL",
+  "texto": "notebook 16gb ram para o técnico de automação",
+  "anexo_tipo": null,
+  "anexo": null
+ },
+ {
+  "id": "SC-202600253",
+  "canal": "PORTAL",
+  "texto": "notebook 16gb ram para o técnico de automação",
+  "anexo_tipo": null,
+  "anexo": null
+ },
+ {
+  "id": "SC-202600263",
+  "canal": "EMAIL",
+  "texto": "licença de software de cad por 12 meses",
+  "anexo_tipo": null,
+  "anexo": null
+ },
+ {
+  "id": "SC-202600052",
+  "canal": "PLANILHA",
+  "texto": "Serviço de calibração de manômetros da casa de bombas",
+  "anexo_tipo": null,
+  "anexo": null
+ }
+]
