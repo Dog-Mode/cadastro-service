@@ -1,0 +1,21 @@
+# Secrets: real env files never enter git; only the example is committed.
+.env
+.env.*
+!.env.example
+
+# Python and uv
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Test and tool caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local logs and generated data
+*.log
+logs/
