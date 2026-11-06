@@ -14,6 +14,9 @@ COPY pyproject.toml uv.lock .python-version AGENTS.md ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 RUN uv sync --frozen --no-dev
+# Demo script and its fixed sample of requests (scripts/demo.py).
+COPY scripts ./scripts
+COPY tests/fixtures/pedidos_amostra.json ./tests/fixtures/pedidos_amostra.json
 
 RUN useradd --create-home --uid 10001 app
 USER app

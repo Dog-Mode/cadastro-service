@@ -60,7 +60,7 @@ Migrations (`src/cadastro/store/migracoes/*.sql`) are applied at startup under a
 With the stack running (parent `docker compose up --build`, seed imported) and the worker on:
 
 ```bash
-docker compose exec cadastro uv run --no-sync python scripts/demo.py   # inside the Compose network
+docker compose exec cadastro /app/.venv/bin/python scripts/demo.py     # inside the Compose network
 # or, with the service running on the host:
 CADASTRO_URL=http://127.0.0.1:8000 INTERNAL_SERVICE_TOKEN=... uv run python scripts/demo.py
 ```
