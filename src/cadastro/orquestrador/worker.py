@@ -9,6 +9,7 @@ import asyncio
 import logging
 
 from cadastro.orquestrador.pipeline import Contexto, processar_pedido
+from cadastro.orquestrador.saneamento import processar_lote
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,9 @@ async def loop_worker(ctx: Contexto, intervalo_s: float) -> None:
     logger.info("Worker started (poll every %.1fs)", intervalo_s)
     while True:
         try:
-            if not await processar_pendentes(ctx):
+            pedidos = await processar_pendentes(ctx)
+            lote = await processar_lote(ctx)
+            if not pedidos and lote is None:
                 await asyncio.sleep(intervalo_s)
         except asyncio.CancelledError:
             logger.info("Worker stopped")

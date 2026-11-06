@@ -96,3 +96,11 @@ class Justificativa(_Corpo):
     """Decision on a proposal."""
 
     justificativa: str = Field(min_length=1, max_length=1000)
+
+
+class NovoLote(_Corpo):
+    """``POST /v1/saneamento/lotes``: one PDM class or a list of codes."""
+
+    id_pdm: str | None = None
+    codigos: list[str] | None = Field(default=None, max_length=50)
+    limite: int = 20
