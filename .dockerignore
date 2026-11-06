@@ -3,6 +3,9 @@
 .env
 .env.*
 !.env.example
-tests
+tests/*
+!tests/fixtures/
+tests/fixtures/*
+!tests/fixtures/pedidos_amostra.json
 **/__pycache__
 .pytest_cache
