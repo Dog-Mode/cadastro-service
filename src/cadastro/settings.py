@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr
     internal_service_token: SecretStr
     cadastro_database_url: SecretStr
+    cadastro_llm_model_classifica: str
+    cadastro_llm_model_extrai: str
+    cadastro_llm_model_pergunta: str = ""
+    cadastro_llm_timeout_s: float = 60.0
     busca_service_url: str = ""
     busca_timeout_s: float = 5.0
     enriquece_timeout_s: float = 30.0
@@ -33,10 +37,17 @@ class Settings(BaseSettings):
     cadastro_bind_addr: str = "0.0.0.0:8000"
     log_level: str = "INFO"
 
-    @field_validator("anthropic_api_key", "internal_service_token", "cadastro_database_url")
+    @field_validator(
+        "anthropic_api_key",
+        "internal_service_token",
+        "cadastro_database_url",
+        "cadastro_llm_model_classifica",
+        "cadastro_llm_model_extrai",
+    )
     @classmethod
-    def _nao_vazio(cls, value: SecretStr) -> SecretStr:
-        if not value.get_secret_value().strip():
+    def _nao_vazio(cls, value: SecretStr | str) -> SecretStr | str:
+        bruto = value.get_secret_value() if isinstance(value, SecretStr) else value
+        if not bruto.strip():
             raise ValueError("variável vazia")
         return value
 
