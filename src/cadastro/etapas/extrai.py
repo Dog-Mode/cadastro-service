@@ -100,6 +100,7 @@ def montar_especificacao(
     anexo: str | None,
     classe: ClassePdm,
     substantivo: str | None,
+    fonte_texto: str = "PEDIDO",
 ) -> tuple[Especificacao, list[str]]:
     """Apply the guardrails to the LLM answer and build the specification.
 
@@ -110,6 +111,7 @@ def montar_especificacao(
         anexo: Attachment text, when any.
         classe: PDM class.
         substantivo: Noun for umbrella classes.
+        fonte_texto: ``PEDIDO`` for a request, ``BASE`` when the text is a registered description.
 
     Returns:
         The specification (originals kept) and warnings about dropped values.
@@ -134,6 +136,8 @@ def montar_especificacao(
             continue
         if modo == "inferido_de_norma":
             fonte, metodo = Fonte(tipo="NORMA", documento=normalize_text(trecho)[0] or trecho), "inferido_de_norma"
+        elif no_pedido and fonte_texto == "BASE":
+            fonte, metodo, modo = Fonte(tipo="BASE", documento=f"material {pedido_id}"), "copiado_da_base", "extraido"
         elif no_pedido:
             fonte, metodo, modo = Fonte(tipo="PEDIDO", documento=f"pedido {pedido_id}"), "informado_pelo_solicitante", "informado_pelo_solicitante"
         else:
@@ -167,6 +171,7 @@ async def extrair(
     exemplos: list[Exemplo],
     llm: ClienteLLM,
     modelo: str,
+    fonte_texto: str = "PEDIDO",
 ) -> tuple[Especificacao, list[str]] | None:
     """Extract the specification of a request for its PDM class.
 
@@ -179,6 +184,7 @@ async def extrair(
         exemplos: Registered materials of the class (RAG), shown as examples of the standard.
         llm: LLM client.
         modelo: Model id for this stage.
+        fonte_texto: ``PEDIDO`` or ``BASE`` (registered description of a candidate).
 
     Returns:
         Specification and guardrail warnings, or None when the LLM gave no valid answer twice.
@@ -198,6 +204,6 @@ async def extrair(
             esforco="medium", max_tokens=8192,
         )
         if isinstance(dados, dict) and isinstance(dados.get("atributos"), dict):
-            return montar_especificacao(dados, pedido_id, texto, anexo, classe, substantivo)
+            return montar_especificacao(dados, pedido_id, texto, anexo, classe, substantivo, fonte_texto)
         logger.warning("Extraction attempt %d for %s returned no valid JSON", tentativa, pedido_id)
     return None
