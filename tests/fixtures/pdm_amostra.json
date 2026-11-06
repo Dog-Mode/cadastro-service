@@ -1,0 +1,1923 @@
+{
+ "classes": [
+  {
+   "id_pdm": "PDM001",
+   "substantivo": "PARAFUSO",
+   "qualificador": "SEXTAVADO",
+   "grupo_mercadoria": "FIX01",
+   "unidade_padrao": "PC",
+   "ncm": "7318.15.00",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM002",
+   "substantivo": "PARAFUSO",
+   "qualificador": "SEXTAVADO INTERNO",
+   "grupo_mercadoria": "FIX01",
+   "unidade_padrao": "PC",
+   "ncm": "7318.15.00",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM003",
+   "substantivo": "PORCA",
+   "qualificador": null,
+   "grupo_mercadoria": "FIX01",
+   "unidade_padrao": "PC",
+   "ncm": "7318.16.00",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM020",
+   "substantivo": "ROLAMENTO",
+   "qualificador": "RIGIDO ESFERAS",
+   "grupo_mercadoria": "ROL01",
+   "unidade_padrao": "PC",
+   "ncm": "8482.10.10",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM032",
+   "substantivo": "RETENTOR",
+   "qualificador": null,
+   "grupo_mercadoria": "VED01",
+   "unidade_padrao": "PC",
+   "ncm": "4016.93.00",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM040",
+   "substantivo": "VALVULA",
+   "qualificador": "ESFERA",
+   "grupo_mercadoria": "VAL01",
+   "unidade_padrao": "PC",
+   "ncm": "8481.80.95",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo": "(ver aba SUBSTANTIVOS_CONEXOES)",
+   "qualificador": "(conforme substantivo)",
+   "grupo_mercadoria": "TUB01",
+   "unidade_padrao": "PC",
+   "ncm": "ver aba NCM_REFERENCIA",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM060",
+   "substantivo": "CABO",
+   "qualificador": "ELETRICO",
+   "grupo_mercadoria": "ELE01",
+   "unidade_padrao": "M",
+   "ncm": "8544.49.00",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM061",
+   "substantivo": "TERMINAL",
+   "qualificador": "ELETRICO",
+   "grupo_mercadoria": "ELE01",
+   "unidade_padrao": "PC",
+   "ncm": "8536.90.90",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM062",
+   "substantivo": "DISJUNTOR",
+   "qualificador": null,
+   "grupo_mercadoria": "ELE01",
+   "unidade_padrao": "PC",
+   "ncm": "8536.20.00",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM070",
+   "substantivo": "LUVA",
+   "qualificador": "SEGURANCA",
+   "grupo_mercadoria": "EPI01",
+   "unidade_padrao": "PR",
+   "ncm": "ver aba NCM_REFERENCIA",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM081",
+   "substantivo": "DISCO",
+   "qualificador": "ABRASIVO",
+   "grupo_mercadoria": "SOL01",
+   "unidade_padrao": "PC",
+   "ncm": "ver aba NCM_REFERENCIA",
+   "criterio_identidade": "ESPECIFICACAO TECNICA (ATRIBUTOS OBRIGATORIOS)"
+  },
+  {
+   "id_pdm": "PDM100",
+   "substantivo": "FILTRO",
+   "qualificador": "AR | COMBUSTIVEL | HIDRAULICO | OLEO LUBRIFICANTE | SEPARADOR AR/OLEO",
+   "grupo_mercadoria": "FIL01",
+   "unidade_padrao": "PC",
+   "ncm": "ver aba NCM_REFERENCIA",
+   "criterio_identidade": "REFERENCIA DO FABRICANTE (FABRICANTE + PART NUMBER)"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo": "(ver aba SUBSTANTIVOS_SOBRESSALENTES)",
+   "qualificador": "(conforme substantivo)",
+   "grupo_mercadoria": "SOB01",
+   "unidade_padrao": "PC",
+   "ncm": "ver aba NCM_REFERENCIA",
+   "criterio_identidade": "REFERENCIA DO FABRICANTE (FABRICANTE + PART NUMBER)"
+  }
+ ],
+ "atributos": [
+  {
+   "id_pdm": "PDM001",
+   "ordem": 1,
+   "atributo": "ROSCA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "METRICA FINA",
+    "METRICA GROSSA",
+    "UNC",
+    "UNF"
+   ]
+  },
+  {
+   "id_pdm": "PDM001",
+   "ordem": 2,
+   "atributo": "BITOLA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "rosca métrica: M + diâmetro em mm (M12); rosca métrica fina: inclui o passo em mm (M12X1,5); polegada: fração + POL (1/2POL)",
+   "valores_permitidos": [
+    "M6",
+    "M8",
+    "M10",
+    "M12",
+    "M14",
+    "M16",
+    "M18",
+    "M20",
+    "M22",
+    "M24",
+    "M27",
+    "M30",
+    "M36",
+    "M8X1",
+    "M10X1,25",
+    "M12X1,5",
+    "M14X1,5",
+    "M16X1,5",
+    "M18X1,5",
+    "M20X1,5",
+    "M22X1,5",
+    "M24X2",
+    "M27X2",
+    "M30X2",
+    "1/4POL",
+    "5/16POL",
+    "3/8POL",
+    "7/16POL",
+    "1/2POL",
+    "5/8POL",
+    "3/4POL",
+    "7/8POL",
+    "1POL",
+    "1.1/8POL",
+    "1.1/4POL"
+   ]
+  },
+  {
+   "id_pdm": "PDM001",
+   "ordem": 3,
+   "atributo": "COMPRIMENTO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "rosca métrica: número + MM (50MM); rosca em polegada: fração + POL (2.1/4POL)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM001",
+   "ordem": 4,
+   "atributo": "CLASSE RESISTENCIA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "10.9",
+    "5.8",
+    "8.8",
+    "A2-70",
+    "A4-70",
+    "SAE GRAU 2",
+    "SAE GRAU 5",
+    "SAE GRAU 8"
+   ]
+  },
+  {
+   "id_pdm": "PDM001",
+   "ordem": 5,
+   "atributo": "MATERIAL",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ACO CARBONO",
+    "ACO INOX 304",
+    "ACO INOX 316"
+   ]
+  },
+  {
+   "id_pdm": "PDM001",
+   "ordem": 6,
+   "atributo": "ACABAMENTO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "GALVANIZADO A FOGO",
+    "NATURAL",
+    "ORGANOMETALICO",
+    "OXIDADO PRETO",
+    "SEM ACABAMENTO",
+    "ZINCADO AMARELO",
+    "ZINCADO BRANCO"
+   ]
+  },
+  {
+   "id_pdm": "PDM001",
+   "ordem": 7,
+   "atributo": "NORMA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ASME B18.2.1",
+    "DIN 931",
+    "DIN 933"
+   ]
+  },
+  {
+   "id_pdm": "PDM002",
+   "ordem": 1,
+   "atributo": "TIPO CABECA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ABAULADA",
+    "CILINDRICA",
+    "ESCAREADA"
+   ]
+  },
+  {
+   "id_pdm": "PDM002",
+   "ordem": 2,
+   "atributo": "BITOLA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "rosca métrica: M + diâmetro em mm (M12); rosca métrica fina: inclui o passo em mm (M12X1,5); polegada: fração + POL (1/2POL)",
+   "valores_permitidos": [
+    "M3",
+    "M4",
+    "M5",
+    "M6",
+    "M8",
+    "M10",
+    "M12",
+    "M14",
+    "M16",
+    "M20"
+   ]
+  },
+  {
+   "id_pdm": "PDM002",
+   "ordem": 3,
+   "atributo": "COMPRIMENTO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM, decimal com vírgula (ex.: 16,25MM)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM002",
+   "ordem": 4,
+   "atributo": "CLASSE RESISTENCIA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "12.9",
+    "A2-70",
+    "A4-70"
+   ]
+  },
+  {
+   "id_pdm": "PDM002",
+   "ordem": 5,
+   "atributo": "MATERIAL",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ACO INOX 304",
+    "ACO INOX 316",
+    "ACO LIGA"
+   ]
+  },
+  {
+   "id_pdm": "PDM002",
+   "ordem": 6,
+   "atributo": "ACABAMENTO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "NATURAL",
+    "OXIDADO PRETO",
+    "ZINCADO BRANCO"
+   ]
+  },
+  {
+   "id_pdm": "PDM003",
+   "ordem": 1,
+   "atributo": "TIPO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "AUTOTRAVANTE",
+    "CASTELO",
+    "SEXTAVADA",
+    "SEXTAVADA FLANGEADA"
+   ]
+  },
+  {
+   "id_pdm": "PDM003",
+   "ordem": 2,
+   "atributo": "ROSCA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "METRICA FINA",
+    "METRICA GROSSA"
+   ]
+  },
+  {
+   "id_pdm": "PDM003",
+   "ordem": 3,
+   "atributo": "BITOLA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "rosca métrica: M + diâmetro em mm (M12); rosca métrica fina: inclui o passo em mm (M12X1,5); polegada: fração + POL (1/2POL)",
+   "valores_permitidos": [
+    "M6",
+    "M8",
+    "M10",
+    "M12",
+    "M14",
+    "M16",
+    "M18",
+    "M20",
+    "M22",
+    "M24",
+    "M27",
+    "M30",
+    "M36",
+    "M8X1",
+    "M10X1,25",
+    "M12X1,5",
+    "M14X1,5",
+    "M16X1,5",
+    "M18X1,5",
+    "M20X1,5",
+    "M22X1,5",
+    "M24X2",
+    "M27X2",
+    "M30X2"
+   ]
+  },
+  {
+   "id_pdm": "PDM003",
+   "ordem": 4,
+   "atributo": "CLASSE RESISTENCIA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "10",
+    "5",
+    "8",
+    "A2-70",
+    "A4-70"
+   ]
+  },
+  {
+   "id_pdm": "PDM003",
+   "ordem": 5,
+   "atributo": "MATERIAL",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ACO CARBONO",
+    "ACO INOX 304",
+    "ACO INOX 316"
+   ]
+  },
+  {
+   "id_pdm": "PDM003",
+   "ordem": 6,
+   "atributo": "ACABAMENTO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "GALVANIZADO A FOGO",
+    "NATURAL",
+    "ORGANOMETALICO",
+    "OXIDADO PRETO",
+    "SEM ACABAMENTO",
+    "ZINCADO AMARELO",
+    "ZINCADO BRANCO"
+   ]
+  },
+  {
+   "id_pdm": "PDM003",
+   "ordem": 7,
+   "atributo": "NORMA",
+   "obrigatorio": false,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "DIN 6923",
+    "DIN 934",
+    "DIN 935",
+    "DIN 985"
+   ]
+  },
+  {
+   "id_pdm": "PDM020",
+   "ordem": 1,
+   "atributo": "REFERENCIA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "série + sufixo de proteção + folga: 2RS = vedação de borracha nos dois lados, ZZ = proteção metálica nos dois lados, sem sufixo = aberto; /C3 = folga C3 (ex.: 6205-2RS/C3, 6310-ZZ/C3)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM020",
+   "ordem": 2,
+   "atributo": "DIAMETRO INTERNO",
+   "obrigatorio": false,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM, decimal com vírgula (ex.: 16,25MM)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM020",
+   "ordem": 3,
+   "atributo": "DIAMETRO EXTERNO",
+   "obrigatorio": false,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM, decimal com vírgula (ex.: 16,25MM)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM020",
+   "ordem": 4,
+   "atributo": "LARGURA",
+   "obrigatorio": false,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM, decimal com vírgula (ex.: 16,25MM)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM020",
+   "ordem": 5,
+   "atributo": "VEDACAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ABERTO",
+    "BORRACHA AMBOS LADOS",
+    "METALICA AMBOS LADOS"
+   ]
+  },
+  {
+   "id_pdm": "PDM020",
+   "ordem": 6,
+   "atributo": "FOLGA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "C3",
+    "NORMAL"
+   ]
+  },
+  {
+   "id_pdm": "PDM032",
+   "ordem": 1,
+   "atributo": "DIAMETRO EIXO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM, decimal com vírgula (ex.: 16,25MM)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM032",
+   "ordem": 2,
+   "atributo": "DIAMETRO ALOJAMENTO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM, decimal com vírgula (ex.: 16,25MM)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM032",
+   "ordem": 3,
+   "atributo": "LARGURA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM, decimal com vírgula (ex.: 16,25MM)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM032",
+   "ordem": 4,
+   "atributo": "TIPO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "B1",
+    "BA",
+    "BAB",
+    "BASL"
+   ]
+  },
+  {
+   "id_pdm": "PDM032",
+   "ordem": 5,
+   "atributo": "MATERIAL",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "FKM (VITON)",
+    "NBR"
+   ]
+  },
+  {
+   "id_pdm": "PDM040",
+   "ordem": 1,
+   "atributo": "DIAMETRO NOMINAL",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "polegada em fração + POL (ex.: 1.1/4POL)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM040",
+   "ordem": 2,
+   "atributo": "CLASSE PRESSAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "150#",
+    "300#",
+    "600#",
+    "800#",
+    "PN 16",
+    "PN 25"
+   ]
+  },
+  {
+   "id_pdm": "PDM040",
+   "ordem": 3,
+   "atributo": "MATERIAL CORPO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ACO CARBONO FORJADO A105",
+    "ACO CARBONO FUNDIDO A216 WCB",
+    "ACO INOX FORJADO A182 F316",
+    "ACO INOX FUNDIDO A351 CF8M",
+    "FERRO FUNDIDO NODULAR",
+    "LATAO"
+   ]
+  },
+  {
+   "id_pdm": "PDM040",
+   "ordem": 4,
+   "atributo": "CONEXAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "FLANGE FF",
+    "FLANGE RF",
+    "ROSCA BSP",
+    "ROSCA NPT",
+    "SOLDA ENCAIXE SW",
+    "SOLDA TOPO BW"
+   ]
+  },
+  {
+   "id_pdm": "PDM040",
+   "ordem": 5,
+   "atributo": "PASSAGEM",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "PLENA",
+    "REDUZIDA"
+   ]
+  },
+  {
+   "id_pdm": "PDM040",
+   "ordem": 6,
+   "atributo": "VEDACAO SEDE",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "METAL-METAL",
+    "PTFE",
+    "RPTFE"
+   ]
+  },
+  {
+   "id_pdm": "PDM040",
+   "ordem": 7,
+   "atributo": "ACIONAMENTO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ALAVANCA",
+    "ATUADOR PNEUMATICO",
+    "REDUTOR"
+   ]
+  },
+  {
+   "id_pdm": "PDM050",
+   "ordem": 1,
+   "atributo": "TIPO",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente FLANGE",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "CEGO",
+    "ENCAIXE SW",
+    "PESCOCO WN",
+    "SOBREPOSTO SO"
+   ]
+  },
+  {
+   "id_pdm": "PDM050",
+   "ordem": 2,
+   "atributo": "DIAMETRO NOMINAL",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "polegada em fração + POL (ex.: 1.1/4POL)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM050",
+   "ordem": 3,
+   "atributo": "DIAMETRO REDUZIDO",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente TE REDUCAO, LUVA REDUCAO e BUCHA REDUCAO",
+   "formato": "polegada em fração + POL (ex.: 1.1/4POL)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM050",
+   "ordem": 4,
+   "atributo": "CLASSE PRESSAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "todas, exceto conexões para solda de topo (BW)",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "150#",
+    "300#",
+    "3000#",
+    "600#",
+    "6000#"
+   ]
+  },
+  {
+   "id_pdm": "PDM050",
+   "ordem": 5,
+   "atributo": "SCHEDULE",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente conexões para solda de topo (BW)",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "SCH 10S",
+    "SCH 40",
+    "SCH 40S",
+    "SCH 80"
+   ]
+  },
+  {
+   "id_pdm": "PDM050",
+   "ordem": 6,
+   "atributo": "FACE",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente FLANGE",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "FF",
+    "RF"
+   ]
+  },
+  {
+   "id_pdm": "PDM050",
+   "ordem": 7,
+   "atributo": "MATERIAL",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ACO CARBONO A234 WPB",
+    "ACO CARBONO FORJADO A105",
+    "ACO INOX A403 WP316",
+    "ACO INOX FORJADO A182 F316",
+    "FERRO MALEAVEL GALVANIZADO"
+   ]
+  },
+  {
+   "id_pdm": "PDM050",
+   "ordem": 8,
+   "atributo": "CONEXAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "todas, exceto FLANGE",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ROSCA BSP",
+    "ROSCA NPT",
+    "SOLDA ENCAIXE SW",
+    "SOLDA TOPO BW"
+   ]
+  },
+  {
+   "id_pdm": "PDM050",
+   "ordem": 9,
+   "atributo": "NORMA",
+   "obrigatorio": false,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ASME B16.11",
+    "ASME B16.5",
+    "ASME B16.9",
+    "NBR 6943"
+   ]
+  },
+  {
+   "id_pdm": "PDM060",
+   "ordem": 1,
+   "atributo": "TIPO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "FLEXIVEL",
+    "MULTIPOLAR BLINDADO",
+    "PP",
+    "RIGIDO"
+   ]
+  },
+  {
+   "id_pdm": "PDM060",
+   "ordem": 2,
+   "atributo": "SECAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM2",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM060",
+   "ordem": 3,
+   "atributo": "NUMERO CONDUTORES",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "inteiro",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM060",
+   "ordem": 4,
+   "atributo": "TENSAO ISOLAMENTO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "0,6/1KV",
+    "300V",
+    "450/750V"
+   ]
+  },
+  {
+   "id_pdm": "PDM060",
+   "ordem": 5,
+   "atributo": "ISOLACAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "HEPR",
+    "PVC",
+    "XLPE"
+   ]
+  },
+  {
+   "id_pdm": "PDM060",
+   "ordem": 6,
+   "atributo": "COR",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente cabos de 1 condutor",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "AZUL",
+    "BRANCO",
+    "CINZA",
+    "PRETO",
+    "VERDE",
+    "VERDE/AMARELO",
+    "VERMELHO"
+   ]
+  },
+  {
+   "id_pdm": "PDM061",
+   "ordem": 1,
+   "atributo": "TIPO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "COMPRESSAO OLHAL",
+    "PRE-ISOLADO FORQUILHA",
+    "PRE-ISOLADO OLHAL",
+    "PRE-ISOLADO PINO",
+    "TUBULAR ILHOS"
+   ]
+  },
+  {
+   "id_pdm": "PDM061",
+   "ordem": 2,
+   "atributo": "SECAO CABO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM2",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM061",
+   "ordem": 3,
+   "atributo": "FURO",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente terminais de OLHAL e FORQUILHA",
+   "formato": "bitola do parafuso que passa no olhal (M8)",
+   "valores_permitidos": [
+    "M3",
+    "M4",
+    "M5",
+    "M6",
+    "M8",
+    "M10",
+    "M12",
+    "M16"
+   ]
+  },
+  {
+   "id_pdm": "PDM061",
+   "ordem": 4,
+   "atributo": "MATERIAL",
+   "obrigatorio": false,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "COBRE ESTANHADO"
+   ]
+  },
+  {
+   "id_pdm": "PDM062",
+   "ordem": 1,
+   "atributo": "TIPO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "CAIXA MOLDADA",
+    "MINIDISJUNTOR DIN",
+    "MOTOR"
+   ]
+  },
+  {
+   "id_pdm": "PDM062",
+   "ordem": 2,
+   "atributo": "POLOS",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "1P",
+    "2P",
+    "3P"
+   ]
+  },
+  {
+   "id_pdm": "PDM062",
+   "ordem": 3,
+   "atributo": "CORRENTE NOMINAL",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente MINIDISJUNTOR DIN e CAIXA MOLDADA",
+   "formato": "número + A",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM062",
+   "ordem": 4,
+   "atributo": "FAIXA AJUSTE",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente disjuntor MOTOR",
+   "formato": "código",
+   "valores_permitidos": [
+    "0,4-0,63A",
+    "1-1,6A",
+    "1,6-2,5A",
+    "2,5-4A",
+    "4-6,3A",
+    "6-10A",
+    "9-14A",
+    "13-18A",
+    "17-23A",
+    "20-25A",
+    "24-32A"
+   ]
+  },
+  {
+   "id_pdm": "PDM062",
+   "ordem": 5,
+   "atributo": "CURVA",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente MINIDISJUNTOR DIN",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "B",
+    "C",
+    "D"
+   ]
+  },
+  {
+   "id_pdm": "PDM062",
+   "ordem": 6,
+   "atributo": "CAPACIDADE INTERRUPCAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente MINIDISJUNTOR DIN e CAIXA MOLDADA",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "10KA",
+    "25KA",
+    "36KA",
+    "3KA",
+    "4,5KA",
+    "50KA",
+    "6KA",
+    "70KA"
+   ]
+  },
+  {
+   "id_pdm": "PDM070",
+   "ordem": 1,
+   "atributo": "MATERIAL",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ANTICORTE",
+    "LATEX",
+    "MALHA PIGMENTADA",
+    "MALHA REVESTIDA PU",
+    "NITRILICA",
+    "RASPA",
+    "VAQUETA"
+   ]
+  },
+  {
+   "id_pdm": "PDM070",
+   "ordem": 2,
+   "atributo": "TAMANHO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "código",
+   "valores_permitidos": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "G",
+    "M",
+    "P",
+    "UNICO"
+   ]
+  },
+  {
+   "id_pdm": "PDM070",
+   "ordem": 3,
+   "atributo": "CANO",
+   "obrigatorio": false,
+   "quando_se_aplica": "somente VAQUETA e RASPA",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "CURTO",
+    "LONGO 20CM",
+    "LONGO 30CM"
+   ]
+  },
+  {
+   "id_pdm": "PDM070",
+   "ordem": 4,
+   "atributo": "CA",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "número do Certificado de Aprovação do Ministério do Trabalho, 5 dígitos",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM081",
+   "ordem": 1,
+   "atributo": "TIPO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "CORTE",
+    "DESBASTE",
+    "FLAP"
+   ]
+  },
+  {
+   "id_pdm": "PDM081",
+   "ordem": 2,
+   "atributo": "DIAMETRO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM, decimal com vírgula (ex.: 16,25MM)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM081",
+   "ordem": 3,
+   "atributo": "ESPESSURA",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente CORTE e DESBASTE",
+   "formato": "número + MM, decimal com vírgula (ex.: 16,25MM)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM081",
+   "ordem": 4,
+   "atributo": "FURO",
+   "obrigatorio": false,
+   "quando_se_aplica": "sempre",
+   "formato": "número + MM, decimal com vírgula (ex.: 16,25MM)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM081",
+   "ordem": 5,
+   "atributo": "APLICACAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ACO CARBONO",
+    "ACO CARBONO E INOX",
+    "ACO INOX"
+   ]
+  },
+  {
+   "id_pdm": "PDM081",
+   "ordem": 6,
+   "atributo": "GRAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "somente FLAP",
+   "formato": "código",
+   "valores_permitidos": [
+    "40",
+    "60",
+    "80",
+    "120"
+   ]
+  },
+  {
+   "id_pdm": "PDM100",
+   "ordem": 1,
+   "atributo": "APLICACAO",
+   "obrigatorio": false,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "CAMINHAO FORA DE ESTRADA",
+    "COMPRESSOR",
+    "ESCAVADEIRA HIDRAULICA",
+    "GERADOR DIESEL",
+    "MOTOR DIESEL",
+    "PERFURATRIZ",
+    "UNIDADE HIDRAULICA",
+    "VEICULO LEVE"
+   ]
+  },
+  {
+   "id_pdm": "PDM100",
+   "ordem": 2,
+   "atributo": "FABRICANTE",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "BALDWIN",
+    "CATERPILLAR",
+    "DONALDSON",
+    "FLEETGUARD",
+    "FRAM",
+    "HYDAC",
+    "MANN",
+    "PARKER",
+    "TECFIL"
+   ]
+  },
+  {
+   "id_pdm": "PDM100",
+   "ordem": 3,
+   "atributo": "REFERENCIA FABRICANTE",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "código da peça no catálogo do fabricante, como ele informa",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM100",
+   "ordem": 4,
+   "atributo": "ALTURA",
+   "obrigatorio": false,
+   "quando_se_aplica": "quando informado pelo fabricante",
+   "formato": "número + MM, decimal com vírgula",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM100",
+   "ordem": 5,
+   "atributo": "DIAMETRO EXTERNO",
+   "obrigatorio": false,
+   "quando_se_aplica": "quando informado pelo fabricante",
+   "formato": "número + MM, decimal com vírgula",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM100",
+   "ordem": 6,
+   "atributo": "ROSCA",
+   "obrigatorio": false,
+   "quando_se_aplica": "quando informado pelo fabricante",
+   "formato": "rosca de fixação como o fabricante informa (1.1/2-16 UN)",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM110",
+   "ordem": 1,
+   "atributo": "APLICACAO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "BOMBA CENTRIFUGA",
+    "BOMBA POLPA",
+    "BRITADOR CONICO",
+    "BRITADOR MANDIBULA",
+    "CAMINHAO FORA DE ESTRADA",
+    "COMPRESSOR",
+    "CORREIA TRANSPORTADORA",
+    "ESCAVADEIRA HIDRAULICA",
+    "MOINHO BOLAS",
+    "PENEIRA VIBRATORIA",
+    "PERFURATRIZ",
+    "REDUTOR",
+    "TURBINA HIDRAULICA"
+   ]
+  },
+  {
+   "id_pdm": "PDM110",
+   "ordem": 2,
+   "atributo": "MODELO EQUIPAMENTO",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "modelo do equipamento como o fabricante designa",
+   "valores_permitidos": [
+    "777G",
+    "785D",
+    "793F",
+    "830E",
+    "6015B",
+    "6030",
+    "AHLSTAR A22-80",
+    "AHLSTAR A31-100",
+    "B3SH 11",
+    "C106",
+    "C120",
+    "C140",
+    "CESTARI M200",
+    "CESTARI M250",
+    "CH440",
+    "CH660",
+    "CJ412",
+    "CJ615",
+    "DI550",
+    "DP1500",
+    "ETANORM 65-200",
+    "EX1200",
+    "EX2600",
+    "F-CLASS 2.4X6.1",
+    "FLEXIROC T45",
+    "FRANCIS 6MW",
+    "FRANCIS 12MW",
+    "GA75",
+    "GA90",
+    "GA160",
+    "H3SH 9",
+    "HD785",
+    "HP300",
+    "HP400",
+    "KAPLAN 8MW",
+    "LH 8X20",
+    "LUDOWICI 3.6X8.5",
+    "MB 4.2X6.8",
+    "MB 5.0X7.6",
+    "MC3RLSF07",
+    "MEGANORM 80-250",
+    "MEGANORM 100-315",
+    "MM300",
+    "MM400",
+    "MP800",
+    "PC2000",
+    "PC3000",
+    "RAPTOR 450",
+    "SMARTROC D65",
+    "T-CLASS 3.0X7.3",
+    "TC-01",
+    "TC-04",
+    "TC-12",
+    "TC-25",
+    "TS 3.6X7.3",
+    "WARMAN 6/4 D AH",
+    "WARMAN 8/6 AH",
+    "WARMAN 10/8 F AH",
+    "X3FS170",
+    "ZR250"
+   ]
+  },
+  {
+   "id_pdm": "PDM110",
+   "ordem": 3,
+   "atributo": "FABRICANTE",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ATLAS COPCO",
+    "CATERPILLAR",
+    "CONTINENTAL",
+    "EPIROC",
+    "FLENDER",
+    "FLEXCO",
+    "FLSMIDTH",
+    "HAVER",
+    "HITACHI",
+    "KOMATSU",
+    "KSB",
+    "MARTIN ENGINEERING",
+    "METSO",
+    "SANDVIK",
+    "SEW",
+    "SULZER",
+    "VOITH",
+    "WEG",
+    "WEIR"
+   ]
+  },
+  {
+   "id_pdm": "PDM110",
+   "ordem": 4,
+   "atributo": "REFERENCIA FABRICANTE",
+   "obrigatorio": true,
+   "quando_se_aplica": "sempre",
+   "formato": "código da peça no catálogo do fabricante, como ele informa",
+   "valores_permitidos": null
+  },
+  {
+   "id_pdm": "PDM110",
+   "ordem": 5,
+   "atributo": "MATERIAL",
+   "obrigatorio": false,
+   "quando_se_aplica": "quando informado pelo fabricante",
+   "formato": "lista de valores",
+   "valores_permitidos": [
+    "ACO CARBONO SAE 1045",
+    "ACO CROMO-MOLIBDENIO",
+    "ACO INOX 316",
+    "ACO INOX FUNDIDO A351 CF8M",
+    "ACO LIGA",
+    "ACO MANGANES",
+    "ACO MOLA",
+    "BORRACHA",
+    "BORRACHA NATURAL",
+    "BRONZE",
+    "BRONZE TM23",
+    "CARBETO TUNGSTENIO",
+    "FERRO FUNDIDO",
+    "FERRO FUNDIDO ALTO CROMO",
+    "POLIURETANO"
+   ]
+  }
+ ],
+ "ncm": [
+  {
+   "id_pdm": "PDM001",
+   "ncm": "7318.15.00",
+   "regra": "único para a classe"
+  },
+  {
+   "id_pdm": "PDM002",
+   "ncm": "7318.15.00",
+   "regra": "único para a classe"
+  },
+  {
+   "id_pdm": "PDM003",
+   "ncm": "7318.16.00",
+   "regra": "único para a classe"
+  },
+  {
+   "id_pdm": "PDM020",
+   "ncm": "8482.10.10",
+   "regra": "único para a classe"
+  },
+  {
+   "id_pdm": "PDM032",
+   "ncm": "4016.93.00",
+   "regra": "único para a classe"
+  },
+  {
+   "id_pdm": "PDM040",
+   "ncm": "8481.80.95",
+   "regra": "único para a classe"
+  },
+  {
+   "id_pdm": "PDM050",
+   "ncm": "7307.19.90",
+   "regra": "depende do material (carbono, inox, maleável), do tipo (flange ou conexão) e da forma de ligação. Roscadas: cotovelos e luvas = 7307.92.00 (carbono) ou 7307.22.00 (inox); demais roscadas (tê, niple, união, cap, bucha) = 7307.99.00 ou 7307.29.00. Encaixe (SW) = 7307.99.00 ou 7307.29.00. Topo (BW) = 7307.93.00 ou 7307.23.00. Flanges = 7307.91.00 ou 7307.21.00. Ferro maleável = 7307.19.90"
+  },
+  {
+   "id_pdm": "PDM050",
+   "ncm": "7307.21.00",
+   "regra": "depende do material (carbono, inox, maleável), do tipo (flange ou conexão) e da forma de ligação. Roscadas: cotovelos e luvas = 7307.92.00 (carbono) ou 7307.22.00 (inox); demais roscadas (tê, niple, união, cap, bucha) = 7307.99.00 ou 7307.29.00. Encaixe (SW) = 7307.99.00 ou 7307.29.00. Topo (BW) = 7307.93.00 ou 7307.23.00. Flanges = 7307.91.00 ou 7307.21.00. Ferro maleável = 7307.19.90"
+  },
+  {
+   "id_pdm": "PDM050",
+   "ncm": "7307.22.00",
+   "regra": "depende do material (carbono, inox, maleável), do tipo (flange ou conexão) e da forma de ligação. Roscadas: cotovelos e luvas = 7307.92.00 (carbono) ou 7307.22.00 (inox); demais roscadas (tê, niple, união, cap, bucha) = 7307.99.00 ou 7307.29.00. Encaixe (SW) = 7307.99.00 ou 7307.29.00. Topo (BW) = 7307.93.00 ou 7307.23.00. Flanges = 7307.91.00 ou 7307.21.00. Ferro maleável = 7307.19.90"
+  },
+  {
+   "id_pdm": "PDM050",
+   "ncm": "7307.23.00",
+   "regra": "depende do material (carbono, inox, maleável), do tipo (flange ou conexão) e da forma de ligação. Roscadas: cotovelos e luvas = 7307.92.00 (carbono) ou 7307.22.00 (inox); demais roscadas (tê, niple, união, cap, bucha) = 7307.99.00 ou 7307.29.00. Encaixe (SW) = 7307.99.00 ou 7307.29.00. Topo (BW) = 7307.93.00 ou 7307.23.00. Flanges = 7307.91.00 ou 7307.21.00. Ferro maleável = 7307.19.90"
+  },
+  {
+   "id_pdm": "PDM050",
+   "ncm": "7307.29.00",
+   "regra": "depende do material (carbono, inox, maleável), do tipo (flange ou conexão) e da forma de ligação. Roscadas: cotovelos e luvas = 7307.92.00 (carbono) ou 7307.22.00 (inox); demais roscadas (tê, niple, união, cap, bucha) = 7307.99.00 ou 7307.29.00. Encaixe (SW) = 7307.99.00 ou 7307.29.00. Topo (BW) = 7307.93.00 ou 7307.23.00. Flanges = 7307.91.00 ou 7307.21.00. Ferro maleável = 7307.19.90"
+  },
+  {
+   "id_pdm": "PDM050",
+   "ncm": "7307.91.00",
+   "regra": "depende do material (carbono, inox, maleável), do tipo (flange ou conexão) e da forma de ligação. Roscadas: cotovelos e luvas = 7307.92.00 (carbono) ou 7307.22.00 (inox); demais roscadas (tê, niple, união, cap, bucha) = 7307.99.00 ou 7307.29.00. Encaixe (SW) = 7307.99.00 ou 7307.29.00. Topo (BW) = 7307.93.00 ou 7307.23.00. Flanges = 7307.91.00 ou 7307.21.00. Ferro maleável = 7307.19.90"
+  },
+  {
+   "id_pdm": "PDM050",
+   "ncm": "7307.92.00",
+   "regra": "depende do material (carbono, inox, maleável), do tipo (flange ou conexão) e da forma de ligação. Roscadas: cotovelos e luvas = 7307.92.00 (carbono) ou 7307.22.00 (inox); demais roscadas (tê, niple, união, cap, bucha) = 7307.99.00 ou 7307.29.00. Encaixe (SW) = 7307.99.00 ou 7307.29.00. Topo (BW) = 7307.93.00 ou 7307.23.00. Flanges = 7307.91.00 ou 7307.21.00. Ferro maleável = 7307.19.90"
+  },
+  {
+   "id_pdm": "PDM050",
+   "ncm": "7307.93.00",
+   "regra": "depende do material (carbono, inox, maleável), do tipo (flange ou conexão) e da forma de ligação. Roscadas: cotovelos e luvas = 7307.92.00 (carbono) ou 7307.22.00 (inox); demais roscadas (tê, niple, união, cap, bucha) = 7307.99.00 ou 7307.29.00. Encaixe (SW) = 7307.99.00 ou 7307.29.00. Topo (BW) = 7307.93.00 ou 7307.23.00. Flanges = 7307.91.00 ou 7307.21.00. Ferro maleável = 7307.19.90"
+  },
+  {
+   "id_pdm": "PDM050",
+   "ncm": "7307.99.00",
+   "regra": "depende do material (carbono, inox, maleável), do tipo (flange ou conexão) e da forma de ligação. Roscadas: cotovelos e luvas = 7307.92.00 (carbono) ou 7307.22.00 (inox); demais roscadas (tê, niple, união, cap, bucha) = 7307.99.00 ou 7307.29.00. Encaixe (SW) = 7307.99.00 ou 7307.29.00. Topo (BW) = 7307.93.00 ou 7307.23.00. Flanges = 7307.91.00 ou 7307.21.00. Ferro maleável = 7307.19.90"
+  },
+  {
+   "id_pdm": "PDM060",
+   "ncm": "8544.49.00",
+   "regra": "único para a classe"
+  },
+  {
+   "id_pdm": "PDM061",
+   "ncm": "8536.90.90",
+   "regra": "único para a classe"
+  },
+  {
+   "id_pdm": "PDM062",
+   "ncm": "8536.20.00",
+   "regra": "único para a classe"
+  },
+  {
+   "id_pdm": "PDM070",
+   "ncm": "4015.19.00",
+   "regra": "couro (vaqueta, raspa) = 4203.29.00; borracha (nitrílica, látex) = 4015.19.00; malha revestida = 6116.10.00"
+  },
+  {
+   "id_pdm": "PDM070",
+   "ncm": "4203.29.00",
+   "regra": "couro (vaqueta, raspa) = 4203.29.00; borracha (nitrílica, látex) = 4015.19.00; malha revestida = 6116.10.00"
+  },
+  {
+   "id_pdm": "PDM070",
+   "ncm": "6116.10.00",
+   "regra": "couro (vaqueta, raspa) = 4203.29.00; borracha (nitrílica, látex) = 4015.19.00; malha revestida = 6116.10.00"
+  },
+  {
+   "id_pdm": "PDM081",
+   "ncm": "6804.22.11",
+   "regra": "corte e desbaste = 6804.22.11; flap = 6805.10.00"
+  },
+  {
+   "id_pdm": "PDM081",
+   "ncm": "6805.10.00",
+   "regra": "corte e desbaste = 6804.22.11; flap = 6805.10.00"
+  },
+  {
+   "id_pdm": "PDM100",
+   "ncm": "8421.23.00",
+   "regra": "óleo e combustível = 8421.23.00; ar = 8421.31.00; hidráulico = 8421.29.90; separador ar/óleo = 8421.39.90"
+  },
+  {
+   "id_pdm": "PDM100",
+   "ncm": "8421.29.90",
+   "regra": "óleo e combustível = 8421.23.00; ar = 8421.31.00; hidráulico = 8421.29.90; separador ar/óleo = 8421.39.90"
+  },
+  {
+   "id_pdm": "PDM100",
+   "ncm": "8421.31.00",
+   "regra": "óleo e combustível = 8421.23.00; ar = 8421.31.00; hidráulico = 8421.29.90; separador ar/óleo = 8421.39.90"
+  },
+  {
+   "id_pdm": "PDM100",
+   "ncm": "8421.39.90",
+   "regra": "óleo e combustível = 8421.23.00; ar = 8421.31.00; hidráulico = 8421.29.90; separador ar/óleo = 8421.39.90"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8410.90.00",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8413.91.90",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8414.90.39",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8431.39.00",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8431.43.90",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8431.49.29",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8474.90.00",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8483.90.00",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8708.30.11",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8708.30.90",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8708.99.90",
+   "regra": "segue o equipamento de aplicação (ver tabela abaixo); exceções por substantivo"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8474.90.00",
+   "regra": "sobressalente de BRITADOR CONICO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8474.90.00",
+   "regra": "sobressalente de BRITADOR MANDIBULA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8474.90.00",
+   "regra": "sobressalente de PENEIRA VIBRATORIA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8474.90.00",
+   "regra": "sobressalente de MOINHO BOLAS"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8413.91.90",
+   "regra": "sobressalente de BOMBA CENTRIFUGA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8413.91.90",
+   "regra": "sobressalente de BOMBA POLPA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8431.39.00",
+   "regra": "sobressalente de CORREIA TRANSPORTADORA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8431.49.29",
+   "regra": "sobressalente de ESCAVADEIRA HIDRAULICA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8708.99.90",
+   "regra": "sobressalente de CAMINHAO FORA DE ESTRADA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8431.43.90",
+   "regra": "sobressalente de PERFURATRIZ"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8414.90.39",
+   "regra": "sobressalente de COMPRESSOR"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8483.90.00",
+   "regra": "sobressalente de REDUTOR"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8410.90.00",
+   "regra": "sobressalente de TURBINA HIDRAULICA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8708.30.11",
+   "regra": "exceção: substantivo PASTILHA FREIO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "ncm": "8708.30.90",
+   "regra": "exceção: substantivo DISCO FREIO"
+  }
+ ],
+ "unidades": [
+  "PC",
+  "M",
+  "PR",
+  "KG",
+  "L"
+ ],
+ "substantivos": [
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ADAPTADOR"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "AMORTECEDOR"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ANEL DESGASTE"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ANEL EXPULSOR"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ANEL LABIRINTO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ANEL VEDACAO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "BARRA TENSORA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "BRACO SUSPENSAO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "BUCHA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "BUCHA CABECOTE"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "BUCHA EXCENTRICO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "BUCHA GUIA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "BUCHA MANCAL GUIA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "CABECOTE"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "CARCACA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "CHAPA LATERAL"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "CILINDRO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "CONCAVO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "CONTRAEIXO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "CUBO RODA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "CUNHA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "DENTE CACAMBA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "DISCO FREIO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "EIXO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "EIXO ENTRADA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "EIXO SAIDA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ENGRENAGEM"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "GRELHA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "LAMINA RASPADOR"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "LEVANTADOR"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "LUVA EIXO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "MANDIBULA FIXA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "MANDIBULA MOVEL"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "MANTO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "PALHETA DIRETRIZ"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "PASTILHA FREIO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "PINHAO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "PINO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "PISTAO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "PLACA ARTICULACAO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "PLACA SUCCAO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "PLACA TRASEIRA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "RASPADOR PRIMARIO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "REVESTIMENTO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "REVESTIMENTO VOLUTA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "RODA GUIA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ROLETE CARGA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ROLETE ESTEIRA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ROLETE IMPACTO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ROLETE RETORNO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "ROTOR"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "SAPATA ESTEIRA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "SEGMENTO MANCAL"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "TAMBOR ACIONAMENTO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "TAMBOR RETORNO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "TAMPA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "TAMPA DESCARGA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "TAMPA PRESSAO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "TAMPA SUCCAO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "TELA"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "VEDACAO EIXO"
+  },
+  {
+   "id_pdm": "PDM110",
+   "substantivo_qualificador": "VIGA"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "BUCHA REDUCAO"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "CAP"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "COTOVELO 45 GRAUS"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "COTOVELO 90 GRAUS"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "FLANGE"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "LUVA"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "LUVA REDUCAO"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "NIPLE"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "TE"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "TE REDUCAO"
+  },
+  {
+   "id_pdm": "PDM050",
+   "substantivo_qualificador": "UNIAO"
+  }
+ ]
+}
