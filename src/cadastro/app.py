@@ -9,18 +9,23 @@ from psycopg_pool import AsyncConnectionPool
 
 from cadastro.api import saude
 from cadastro.api.erros import registrar_handlers
+from cadastro.portas import Portas, criar_portas
 from cadastro.settings import Settings
 from cadastro.store.db import aplicar_migracoes, criar_pool
+from cadastro.validacao.allowlist import carregar_allowlist
 
 logger = logging.getLogger(__name__)
 
 
-def create_app(settings: Settings, pool: AsyncConnectionPool | None = None) -> FastAPI:
+def create_app(
+    settings: Settings, pool: AsyncConnectionPool | None = None, portas: Portas | None = None
+) -> FastAPI:
     """Build the FastAPI app.
 
     Args:
         settings: Validated settings; tests pass their own instead of reading the environment.
         pool: Ready pool (tests); when omitted the app opens one at startup and applies migrations.
+        portas: Search/enrichment ports (tests); when omitted, built from the settings.
 
     Returns:
         The configured application.
@@ -33,15 +38,20 @@ def create_app(settings: Settings, pool: AsyncConnectionPool | None = None) -> F
         if proprio:
             async with app.state.pool.connection() as conn:
                 await aplicar_migracoes(conn)
+        app.state.portas = portas or criar_portas(settings, app.state.pool)
         try:
             yield
         finally:
+            if portas is None:
+                await app.state.portas.fechar()
             if proprio:
                 await app.state.pool.close()
 
     app = FastAPI(title="cadastro-service", version="0.1.0", lifespan=_ciclo)
     app.state.settings = settings
     app.state.pool = pool
+    app.state.portas = portas
+    app.state.allowlist = carregar_allowlist(settings.allowlist_dominios_path)
     registrar_handlers(app)
     app.include_router(saude.router)
     return app

@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr
     internal_service_token: SecretStr
     cadastro_database_url: SecretStr
+    busca_service_url: str = ""
+    busca_timeout_s: float = 5.0
+    enriquece_timeout_s: float = 30.0
+    allowlist_dominios_path: str = ""
     cadastro_bind_addr: str = "0.0.0.0:8000"
     log_level: str = "INFO"
 
