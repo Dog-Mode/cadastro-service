@@ -25,6 +25,8 @@ def settings() -> Settings:
         anthropic_api_key="chave-falsa-de-teste",
         internal_service_token=TOKEN_TESTE,
         cadastro_database_url="postgresql://nao-usado-nos-testes",
+        cadastro_llm_model_classifica="modelo-de-teste",
+        cadastro_llm_model_extrai="modelo-de-teste",
     )
 
 

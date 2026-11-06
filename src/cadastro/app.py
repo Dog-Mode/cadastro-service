@@ -9,6 +9,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from cadastro.api import saude
 from cadastro.api.erros import registrar_handlers
+from cadastro.llm.cliente import ClienteAnthropic, ClienteLLM
 from cadastro.portas import Portas, criar_portas
 from cadastro.settings import Settings
 from cadastro.store.db import aplicar_migracoes, criar_pool
@@ -18,7 +19,10 @@ logger = logging.getLogger(__name__)
 
 
 def create_app(
-    settings: Settings, pool: AsyncConnectionPool | None = None, portas: Portas | None = None
+    settings: Settings,
+    pool: AsyncConnectionPool | None = None,
+    portas: Portas | None = None,
+    llm: ClienteLLM | None = None,
 ) -> FastAPI:
     """Build the FastAPI app.
 
@@ -26,6 +30,7 @@ def create_app(
         settings: Validated settings; tests pass their own instead of reading the environment.
         pool: Ready pool (tests); when omitted the app opens one at startup and applies migrations.
         portas: Search/enrichment ports (tests); when omitted, built from the settings.
+        llm: LLM client (tests use the fake); when omitted, the Anthropic client.
 
     Returns:
         The configured application.
@@ -52,6 +57,9 @@ def create_app(
     app.state.pool = pool
     app.state.portas = portas
     app.state.allowlist = carregar_allowlist(settings.allowlist_dominios_path)
+    app.state.llm = llm or ClienteAnthropic(
+        settings.anthropic_api_key.get_secret_value(), settings.cadastro_llm_timeout_s
+    )
     registrar_handlers(app)
     app.include_router(saude.router)
     return app
