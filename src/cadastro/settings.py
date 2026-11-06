@@ -1,0 +1,75 @@
+"""Service settings, read only from environment variables.
+
+Every variable is documented in `.env.example`. Required variables have no default: the service
+refuses to start without them and says which ones to configure.
+"""
+
+import logging
+
+from pydantic import SecretStr, ValidationError, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
+
+
+class ConfiguracaoInvalida(RuntimeError):
+    """Raised when a required environment variable is missing or empty."""
+
+
+class Settings(BaseSettings):
+    """Runtime configuration of the cadastro-service."""
+
+    # No env_file: the process reads only its environment (Compose or the shell provides it), so a
+    # stray .env never changes behaviour and tests never pick up a real key by accident.
+    model_config = SettingsConfigDict(env_file=None, extra="ignore", case_sensitive=False)
+
+    anthropic_api_key: SecretStr
+    internal_service_token: SecretStr
+    cadastro_bind_addr: str = "0.0.0.0:8000"
+    log_level: str = "INFO"
+
+    @field_validator("anthropic_api_key", "internal_service_token")
+    @classmethod
+    def _nao_vazio(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().strip():
+            raise ValueError("variável vazia")
+        return value
+
+
+def carregar_settings() -> Settings:
+    """Load the settings from the environment.
+
+    Returns:
+        The validated settings.
+
+    Raises:
+        ConfiguracaoInvalida: A required variable is missing or empty. The message names the
+            variables only, never their values.
+    """
+    try:
+        return Settings()
+    except ValidationError as e:
+        nomes = sorted({str(err["loc"][0]).upper() for err in e.errors()})
+        logger.error("Invalid configuration: %s", ", ".join(nomes))
+        # `from None` keeps the validation error (which carries the input) out of tracebacks.
+        raise ConfiguracaoInvalida(
+            "Configure as variáveis obrigatórias: " + ", ".join(nomes) + " (veja .env.example)"
+        ) from None
+
+
+def separar_bind(endereco: str) -> tuple[str, int]:
+    """Split ``host:port`` (IPv6 in brackets) into host and port.
+
+    Args:
+        endereco: Value of ``CADASTRO_BIND_ADDR``.
+
+    Returns:
+        ``(host, port)``.
+
+    Raises:
+        ConfiguracaoInvalida: The address has no valid port.
+    """
+    host, _, porta = endereco.rpartition(":")
+    if not host or not porta.isdigit() or not 0 < int(porta) < 65536:
+        raise ConfiguracaoInvalida(f"CADASTRO_BIND_ADDR inválido: {endereco!r} (use host:porta)")
+    return host.strip("[]"), int(porta)

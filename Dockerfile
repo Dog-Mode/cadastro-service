@@ -1,0 +1,22 @@
+FROM python:3.11.9-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
+
+RUN pip install --no-cache-dir uv==0.11.29
+
+WORKDIR /app
+# Dependencies first so code changes do not invalidate the dependency layer.
+COPY pyproject.toml uv.lock .python-version AGENTS.md ./
+RUN uv sync --frozen --no-dev --no-install-project
+COPY src ./src
+RUN uv sync --frozen --no-dev
+
+RUN useradd --create-home --uid 10001 app
+USER app
+
+EXPOSE 8000
+CMD ["/app/.venv/bin/cadastro-service"]
