@@ -21,6 +21,7 @@ from cadastro.settings import ConfiguracaoInvalida, carregar_settings, separar_b
 def test_recusa_subir_sem_obrigatorias(monkeypatch, ambiente, faltando):
     for nome in ("ANTHROPIC_API_KEY", "INTERNAL_SERVICE_TOKEN"):
         monkeypatch.delenv(nome, raising=False)
+    monkeypatch.setenv("CADASTRO_DATABASE_URL", "postgresql://x")
     for nome, valor in ambiente.items():
         monkeypatch.setenv(nome, valor)
     with pytest.raises(ConfiguracaoInvalida) as erro:
@@ -33,6 +34,7 @@ def test_recusa_subir_sem_obrigatorias(monkeypatch, ambiente, faltando):
 
 
 def test_sobe_com_obrigatorias(monkeypatch):
+    monkeypatch.setenv("CADASTRO_DATABASE_URL", "postgresql://x")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
     monkeypatch.setenv("INTERNAL_SERVICE_TOKEN", "t")
     assert carregar_settings().internal_service_token.get_secret_value() == "t"
@@ -53,3 +55,11 @@ def test_separar_bind(valor, esperado):
 def test_separar_bind_invalido(valor):
     with pytest.raises(ConfiguracaoInvalida):
         separar_bind(valor)
+
+
+def test_recusa_sem_banco(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    monkeypatch.setenv("INTERNAL_SERVICE_TOKEN", "t")
+    monkeypatch.delenv("CADASTRO_DATABASE_URL", raising=False)
+    with pytest.raises(ConfiguracaoInvalida, match="CADASTRO_DATABASE_URL"):
+        carregar_settings()

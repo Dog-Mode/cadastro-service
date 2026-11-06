@@ -1,5 +1,6 @@
 """Process entry point: ``uv run cadastro-service``."""
 
+import asyncio
 import logging
 import sys
 
@@ -21,6 +22,9 @@ def run() -> None:
         logger.critical("%s", e)
         sys.exit(1)
     logging.getLogger().setLevel(settings.log_level.upper())
+    if sys.platform == "win32":
+        # psycopg's async driver needs the selector loop; Windows defaults to Proactor.
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
     uvicorn.run(create_app(settings), host=host, port=porta, log_level=settings.log_level.lower())
 
 

@@ -18,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 cadastro-service = "cadastro.main:run"
+cadastro-importar = "cadastro.importacao.etl:main"
 
 [build-system]
 requires = ["hatchling"]

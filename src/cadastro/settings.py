@@ -25,10 +25,11 @@ class Settings(BaseSettings):
 
     anthropic_api_key: SecretStr
     internal_service_token: SecretStr
+    cadastro_database_url: SecretStr
     cadastro_bind_addr: str = "0.0.0.0:8000"
     log_level: str = "INFO"
 
-    @field_validator("anthropic_api_key", "internal_service_token")
+    @field_validator("anthropic_api_key", "internal_service_token", "cadastro_database_url")
     @classmethod
     def _nao_vazio(cls, value: SecretStr) -> SecretStr:
         if not value.get_secret_value().strip():

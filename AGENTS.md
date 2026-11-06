@@ -31,9 +31,18 @@ Python 3.11 · uv · FastAPI · Pydantic v2 · PostgreSQL (schema `cadastro`) ·
 
 ```bash
 uv sync                                   # install
-uv run pytest -q                          # tests (no real key needed)
+uv run pytest -q                          # tests (no real key needed; `db` tests skip without a DB)
 uv run cadastro-service                   # run; needs the variables in .env.example in the environment
+uv run cadastro-importar --sqlite <etl/data/processed/materiais.sqlite>   # one-off seed import
 docker build -t dogmode-cadastro .        # container
+```
+
+Database tests (marker `db`) need a disposable PostgreSQL; the `cadastro` schema is dropped and
+recreated:
+
+```bash
+docker run -d --name cadastro-testdb -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 pgvector/pgvector:0.8.0-pg17
+CADASTRO_TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/postgres uv run pytest -q
 ```
 
 From the parent repository, `docker compose up --build` starts it on the internal network only.
@@ -42,7 +51,8 @@ From the parent repository, `docker compose up --build` starts it on the interna
 
 All variables are read by `src/cadastro/settings.py` and documented in `.env.example`. The service
 reads only its process environment (no dotenv loading). It refuses to start, naming the variables,
-when `ANTHROPIC_API_KEY` or `INTERNAL_SERVICE_TOKEN` is missing or empty.
+when `ANTHROPIC_API_KEY`, `INTERNAL_SERVICE_TOKEN` or `CADASTRO_DATABASE_URL` is missing or empty.
+Migrations (`src/cadastro/store/migracoes/*.sql`) are applied at startup under an advisory lock.
 
 ## Conventions
 
@@ -66,4 +76,7 @@ Cross-service schemas live in the parent `contracts/` (changes need Miqueias and
 ## Data
 
 Owns the PostgreSQL schema `cadastro` (role `cadastro_app`); never reads the `busca` schema or the ETL
-SQLite at runtime.
+SQLite at runtime. `cadastro-importar` copies the ETL seed once (PDM, materials, seed requests,
+transformations, flags), turns the legacy "USAR COD" substitute into `codigo_ativo` when that code is
+active, marks the last 15 base records as `registro_real`, and writes one `material.criado` outbox
+event per material. Nothing is ever deleted: master data changes status.
