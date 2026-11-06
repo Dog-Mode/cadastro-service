@@ -14,6 +14,7 @@ from cadastro.api.esquemas import (
     Justificativa,
     Motivo,
     NovaEquivalencia,
+    NovoLote,
     NovoMaterial,
     NovoPedido,
     Resolucao,
@@ -26,7 +27,7 @@ from cadastro.api.seguranca import (
     Identidade,
     exigir_papel,
 )
-from cadastro.servicos import materiais, outros, pedidos
+from cadastro.servicos import materiais, outros, pedidos, saneamento
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +140,21 @@ async def aprovar_proposta(proposta_id: int, corpo: Justificativa, request: Requ
 async def rejeitar_proposta(proposta_id: int, corpo: Justificativa, request: Request, quem: Cadastrista) -> dict:
     """Reject a suggested proposal."""
     return await outros.decidir_proposta(_pool(request), proposta_id, False, corpo.justificativa, quem)
+
+
+# ── Saneamento ───────────────────────────────────────────────────────────────
+
+
+@router.post("/saneamento/lotes", status_code=202)
+async def criar_lote(corpo: NovoLote, request: Request, quem: Cadastrista) -> dict:
+    """Queue a saneamento batch; it produces proposals, never writes materials."""
+    return await saneamento.criar_lote(_pool(request), corpo.id_pdm, corpo.codigos, corpo.limite, quem)
+
+
+@router.get("/saneamento/lotes/{lote_id}")
+async def obter_lote(lote_id: int, request: Request, quem: Cadastrista) -> dict:
+    """Progress and proposals of a batch."""
+    return await saneamento.obter_lote(_pool(request), lote_id)
 
 
 # ── Outbox (busca-service only) ──────────────────────────────────────────────
