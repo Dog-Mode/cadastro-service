@@ -64,7 +64,7 @@ async def _campos_anexo(conn, pid: str, conteudo: str) -> None:
 
 
 async def _pedido_visivel(conn, pid: str, quem: Identidade, para_atualizar: bool = False) -> dict:
-    """Load a request; a requester sees only their own (ownership checked before anything else)."""
+    """Load a request for the cadastral User; other identities require original authorship."""
     sufixo = " FOR UPDATE" if para_atualizar else ""
     pedido = await um(conn, f"SELECT * FROM pedido WHERE id = %s{sufixo}", (pid,))
     if pedido is None:

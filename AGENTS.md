@@ -80,6 +80,10 @@ the automated end-to-end test (`tests/test_ponta_a_ponta.py`) covers the same sa
   answers `{"erro": {"codigo", "mensagem", "detalhes"}}`; no exception text reaches the client.
 - Every non-health route depends on `exigir_papel(...)`, which first checks `X-Internal-Token` and only
   then reads `X-User-Id`/`X-User-Role` (and `X-Service-Name` for the `servico` role).
+- User is the sole human role. The gateway maps Cognito group `User` to internal `cadastrista`;
+  `solicitante` is rejected as a role. Original request authorship and evidence vocabulary are retained.
+  User can submit requests and review the analyst queues; clarification answers still require the
+  original author. The `servico` identity remains restricted to the worker's outbox operations.
 - Tests: pytest, table-driven with explicit ids. Tests build `Settings` in code and use the fake LLM
   client; tests marked `llm_real` are skipped without `ANTHROPIC_API_KEY`.
 
@@ -91,15 +95,15 @@ the automated end-to-end test (`tests/test_ponta_a_ponta.py`) covers the same sa
 
 | Route | Role | Meaning |
 |---|---|---|
-| `POST /v1/pedidos` (+ `Idempotency-Key`) | solicitante | Register a request; 202, the pipeline runs in the background |
-| `GET /v1/pedidos/{id}` | solicitante (own) / cadastrista | Status, decision, side-by-side comparison, evidence, steps |
-| `POST /v1/pedidos/{id}/respostas` | solicitante (own) | Answer to "falta informação" or "não sei" |
-| `POST /v1/pedidos/{id}/cancelar` | solicitante (own) / cadastrista | Status CANCELADO |
+| `POST /v1/pedidos` (+ `Idempotency-Key`) | User (`cadastrista`) | Register a request; 202, the pipeline runs in the background |
+| `GET /v1/pedidos/{id}` | User (`cadastrista`) | Status, decision, side-by-side comparison, evidence, steps |
+| `POST /v1/pedidos/{id}/respostas` | User (original author) | Answer to "falta informação" or "não sei" |
+| `POST /v1/pedidos/{id}/cancelar` | User (`cadastrista`) | Status CANCELADO |
 | `POST /v1/pedidos/{id}/resolucoes` | cadastrista | USAR_CODIGO / TRATAR_COMO_NOVO / DEVOLVER / REPROCESSAR |
 | `GET /v1/filas/{fila}` | cadastrista | POSSIVEL_DUPLICATA, ITEM_NOVO, SEM_PDM, FALHA_TECNICA, INFORMACAO_INSUFICIENTE |
 | `POST /v1/materiais` | cadastrista | Create a material from a queued request (validated, evidence approved) |
 | `PUT /v1/materiais/{codigo}` | cadastrista | Apply an APPROVED proposal |
-| `GET /v1/materiais/{codigo}` | solicitante / cadastrista | Material, attribute states, evidence, links |
+| `GET /v1/materiais/{codigo}` | User (`cadastrista`) | Material, attribute states, evidence, links |
 | `POST /v1/equivalencias`, `/{id}/desativar` | cadastrista | Link (never a merge) and its deactivation |
 | `GET /v1/propostas`, `POST /{id}/aprovar`, `/{id}/rejeitar` | cadastrista | Proposals and their history |
 | `GET /v1/eventos?status=pendente`, `POST /v1/eventos/{id}/ack` | servico (`worker-service`) | Outbox polling |

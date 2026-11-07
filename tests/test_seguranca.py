@@ -48,7 +48,7 @@ async def test_health_publico_sem_headers(cliente):
         pytest.param({"X-Internal-Token": TOKEN_TESTE}, 401, "IDENTIDADE_AUSENTE", id="sem-papel"),
         pytest.param(headers(papel="admin"), 401, "IDENTIDADE_AUSENTE", id="papel-desconhecido"),
         pytest.param(headers(usuario=""), 401, "IDENTIDADE_AUSENTE", id="sem-usuario"),
-        pytest.param(headers(papel="solicitante"), 403, "PROIBIDO", id="perfil-errado"),
+        pytest.param(headers(papel="solicitante"), 401, "IDENTIDADE_AUSENTE", id="papel-removido"),
     ],
 )
 async def test_rejeicoes(cliente, hdrs, status, codigo):

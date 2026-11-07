@@ -1,11 +1,4 @@
-"""Demo: send the fixed sample of real requests to a running service and print what happened.
-
-Usage (service already running, worker on):
-    CADASTRO_URL=http://127.0.0.1:8000 INTERNAL_SERVICE_TOKEN=... uv run python scripts/demo.py
-
-It calls the service the way the gateway will: with ``X-Internal-Token`` and the forwarded identity
-headers. It only reads and creates requests; it never writes materials.
-"""
+"""Submit the fixed request sample as cadastral Users and display results without writing materials."""
 
 import json
 import os
@@ -36,7 +29,7 @@ def main() -> int:
             corpo = {"canal": p["canal"], "texto": p["texto"]}
             if p["anexo"]:
                 corpo["anexo"] = {"tipo": p["anexo_tipo"], "conteudo": p["anexo"]}
-            r = api.post("/v1/pedidos", json=corpo, headers={**_headers("solicitante", "rafael"), "Idempotency-Key": f"demo-{p['id']}"})
+            r = api.post("/v1/pedidos", json=corpo, headers={**_headers("cadastrista", "rafael"), "Idempotency-Key": f"demo-{p['id']}"})
             r.raise_for_status()
             ids[p["id"]] = r.json()["pedido_id"]
         prazo = time.monotonic() + 600
