@@ -72,9 +72,32 @@ async def test_substantivo_fora_da_lista_e_descartado():
 def test_schema_extracao_tem_enum_de_valores_permitidos():
     schema = schema_classe(PDM.classe("PDM001"))
     classe_res = schema["properties"]["atributos"]["properties"]["CLASSE_RESISTENCIA"]["properties"]["valor"]
-    assert classe_res["anyOf"][0]["enum"] == list(PDM.classe("PDM001").atributo("CLASSE RESISTENCIA").valores_permitidos)
+    assert classe_res["enum"] == [*PDM.classe("PDM001").atributo("CLASSE RESISTENCIA").valores_permitidos, ""]
     assert schema["additionalProperties"] is False
-    assert schema["properties"]["atributos"]["properties"]["COMPRIMENTO"]["properties"]["valor"] == {"type": ["string", "null"]}
+    assert schema["properties"]["atributos"]["properties"]["COMPRIMENTO"]["properties"]["valor"] == {"type": "string"}
+
+
+def _unioes(no) -> int:
+    if isinstance(no, dict):
+        proprio = int("anyOf" in no or isinstance(no.get("type"), list))
+        return proprio + sum(_unioes(v) for v in no.values())
+    if isinstance(no, list):
+        return sum(_unioes(v) for v in no)
+    return 0
+
+
+@pytest.mark.parametrize("id_pdm", sorted(PDM.classes))
+def test_schema_sem_tipos_uniao(id_pdm):
+    # The API limits structured-output schemas to 16 union-typed parameters; we use none.
+    assert _unioes(schema_classe(PDM.classe(id_pdm))) == 0
+
+
+async def test_string_vazia_vale_como_sem_valor():
+    resposta = _resposta_parafuso(CLASSE_RESISTENCIA={"valor": "", "trecho_origem": "", "modo": "nenhum"})
+    resposta.update({"fabricante": "", "quantidade": ""})
+    spec, _ = await extrair("SC-X", _TEXTO, None, PDM.classe("PDM001"), None, [], ClienteLLMFalso(lambda e, m, s: resposta), "m")
+    assert spec.atributo("CLASSE RESISTENCIA").estado == "nao_informado"
+    assert spec.fabricante is None and spec.fora_da_identidade["quantidade"] is None
 
 
 _TEXTO = "preciso de 10 parafuso sextavado m16 x 60 galvanizado 8.8 din 933 pra peneira"
