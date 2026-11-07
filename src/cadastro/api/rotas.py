@@ -1,8 +1,4 @@
-"""HTTP routes of the cadastro-service (plan section 5). No business logic here.
-
-Verbs carry business meaning: ``POST`` creates, ``PUT`` applies an approved proposal; there is no
-``DELETE`` anywhere (a removal is a status change).
-"""
+"""HTTP routes for requests, approved material operations and the machine-only outbox."""
 
 import logging
 from typing import Annotated
@@ -23,7 +19,6 @@ from cadastro.api.esquemas import (
 from cadastro.api.seguranca import (
     PAPEL_CADASTRISTA,
     PAPEL_SERVICO,
-    PAPEL_SOLICITANTE,
     Identidade,
     exigir_papel,
 )
@@ -33,9 +28,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1")
 
-Solicitante = Annotated[Identidade, Depends(exigir_papel(PAPEL_SOLICITANTE))]
 Cadastrista = Annotated[Identidade, Depends(exigir_papel(PAPEL_CADASTRISTA))]
-Usuario = Annotated[Identidade, Depends(exigir_papel(PAPEL_SOLICITANTE, PAPEL_CADASTRISTA))]
+Usuario = Cadastrista
 Servico = Annotated[Identidade, Depends(exigir_papel(PAPEL_SERVICO))]
 Limite = Annotated[int, Query(ge=1, le=200)]
 Deslocamento = Annotated[int, Query(ge=0)]
@@ -49,7 +43,7 @@ def _pool(request: Request):
 
 
 @router.post("/pedidos", status_code=202)
-async def criar_pedido(corpo: NovoPedido, request: Request, quem: Solicitante,
+async def criar_pedido(corpo: NovoPedido, request: Request, quem: Usuario,
                        idempotency_key: Annotated[str | None, Header(max_length=200)] = None) -> dict:
     """Register a request; the pipeline runs in the background."""
     return await pedidos.criar(_pool(request), corpo, quem, idempotency_key)
@@ -62,7 +56,7 @@ async def obter_pedido(pedido_id: str, request: Request, quem: Usuario) -> dict:
 
 
 @router.post("/pedidos/{pedido_id}/respostas", status_code=202)
-async def responder(pedido_id: str, corpo: Resposta, request: Request, quem: Solicitante) -> dict:
+async def responder(pedido_id: str, corpo: Resposta, request: Request, quem: Usuario) -> dict:
     """Answer to "falta informação" (or "não sei")."""
     return await pedidos.responder(_pool(request), pedido_id, corpo, quem)
 

@@ -1,9 +1,4 @@
-"""Internal token and forwarded identity (plan D6, D14, D19).
-
-Order matters: the internal token is checked first, and only then are the identity headers read.
-The gateway removes or overwrites ``X-User-Id``/``X-User-Role`` sent by clients, so these headers
-are trusted only on requests that carry the internal token.
-"""
+"""Validate the internal token before trusting gateway identity headers."""
 
 import hmac
 import logging
@@ -16,10 +11,9 @@ from cadastro.api.erros import ErroApi
 
 logger = logging.getLogger(__name__)
 
-PAPEL_SOLICITANTE = "solicitante"
 PAPEL_CADASTRISTA = "cadastrista"
 PAPEL_SERVICO = "servico"
-_PAPEIS = frozenset({PAPEL_SOLICITANTE, PAPEL_CADASTRISTA, PAPEL_SERVICO})
+_PAPEIS = frozenset({PAPEL_CADASTRISTA, PAPEL_SERVICO})
 # Only this service may use the technical role, and only on the outbox routes.
 SERVICOS_PERMITIDOS = frozenset({"worker-service"})
 
@@ -63,7 +57,7 @@ async def obter_identidade(
     Args:
         _: Result of the internal token check (forces it to run first).
         x_user_id: ``X-User-Id`` forwarded by the gateway.
-        x_user_role: ``X-User-Role``: solicitante, cadastrista or servico.
+        x_user_role: ``X-User-Role``: cadastrista (User) or servico.
         x_service_name: ``X-Service-Name``, required for the servico role.
 
     Returns:

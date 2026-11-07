@@ -38,8 +38,8 @@ async def api(banco, settings):
             yield cliente
 
 
-def _sol(usuario="rafael"):
-    return headers("solicitante", usuario)
+def _user(usuario="rafael"):
+    return headers("cadastrista", usuario)
 
 
 def _cad():
@@ -47,7 +47,7 @@ def _cad():
 
 
 async def _pedido(api, texto, chave=None, usuario="rafael"):
-    h = {**_sol(usuario), **({"Idempotency-Key": chave} if chave else {})}
+    h = {**_user(usuario), **({"Idempotency-Key": chave} if chave else {})}
     r = await api.post("/v1/pedidos", json={"canal": "PORTAL", "texto": texto}, headers=h)
     assert r.status_code == 202, r.text
     return r.json()["pedido_id"]
@@ -61,16 +61,16 @@ async def test_pedido_idempotente(api):
     a = await _pedido(api, "licença de software", chave="k1")
     b = await _pedido(api, "licença de software", chave="k1")
     assert a == b
-    r = await api.post("/v1/pedidos", json={"canal": "EMAIL", "texto": "outro"}, headers={**_sol(), "Idempotency-Key": "k1"})
+    r = await api.post("/v1/pedidos", json={"canal": "EMAIL", "texto": "outro"}, headers={**_user(), "Idempotency-Key": "k1"})
     assert r.status_code == 409 and r.json()["erro"]["codigo"] == "IDEMPOTENCIA_CONFLITANTE"
 
 
-async def test_solicitante_ve_so_o_proprio_pedido(api):
+async def test_user_pode_revisar_pedidos_de_outros_usuarios(api):
     pid = await _pedido(api, "licença de software")
     await _processar(api)
-    meu = await api.get(f"/v1/pedidos/{pid}", headers=_sol())
+    meu = await api.get(f"/v1/pedidos/{pid}", headers=_user())
     assert meu.status_code == 200 and meu.json()["status"] == "DEVOLVIDO"
-    assert (await api.get(f"/v1/pedidos/{pid}", headers=_sol("outro"))).status_code == 403
+    assert (await api.get(f"/v1/pedidos/{pid}", headers=_user("outro"))).status_code == 200
     assert (await api.get(f"/v1/pedidos/{pid}", headers=_cad())).status_code == 200
     assert (await api.get("/v1/pedidos/NAO-EXISTE", headers=_cad())).status_code == 404
 
@@ -78,16 +78,16 @@ async def test_solicitante_ve_so_o_proprio_pedido(api):
 async def test_ciclo_falta_informacao_resposta_e_item_novo(api):
     pid = await _pedido(api, PARAFUSO_SEM_CLASSE)
     await _processar(api)
-    p = (await api.get(f"/v1/pedidos/{pid}", headers=_sol())).json()
+    p = (await api.get(f"/v1/pedidos/{pid}", headers=_user())).json()
     assert p["status"] == "AGUARDANDO_SOLICITANTE" and "CLASSE RESISTENCIA" in p["pergunta_pendente"]
-    assert (await api.post(f"/v1/pedidos/{pid}/respostas", json={"resposta": "8.8"}, headers=_sol("outro"))).status_code == 403
-    r = await api.post(f"/v1/pedidos/{pid}/respostas", json={"resposta": "classe 8.8"}, headers=_sol())
+    assert (await api.post(f"/v1/pedidos/{pid}/respostas", json={"resposta": "8.8"}, headers=_user("outro"))).status_code == 403
+    r = await api.post(f"/v1/pedidos/{pid}/respostas", json={"resposta": "classe 8.8"}, headers=_user())
     assert r.status_code == 202 and r.json()["rodada"] == 2
     await _processar(api)
-    p = (await api.get(f"/v1/pedidos/{pid}", headers=_sol())).json()
+    p = (await api.get(f"/v1/pedidos/{pid}", headers=_user())).json()
     assert (p["status"], p["fila"], p["saida"]) == ("NA_FILA_CADASTRISTA", "ITEM_NOVO", "ITEM_NOVO")
     assert p["texto_original"] == PARAFUSO_SEM_CLASSE  # original preserved
-    again = await api.post(f"/v1/pedidos/{pid}/respostas", json={"resposta": "x"}, headers=_sol())
+    again = await api.post(f"/v1/pedidos/{pid}/respostas", json={"resposta": "x"}, headers=_user())
     assert again.status_code == 409
 
 
@@ -103,7 +103,7 @@ async def test_fila_lista_pedido(api):
     r = await api.get("/v1/filas/ITEM_NOVO", headers=_cad())
     assert r.json()["total"] == 1 and r.json()["itens"][0]["pedido_id"] == pid
     assert (await api.get("/v1/filas/INEXISTENTE", headers=_cad())).status_code == 404
-    assert (await api.get("/v1/filas/ITEM_NOVO", headers=_sol())).status_code == 403
+    assert (await api.get("/v1/filas/ITEM_NOVO", headers=_user())).status_code == 200
 
 
 async def test_post_material_cria_valida_e_bloqueia_duplicado(api):
@@ -113,11 +113,11 @@ async def test_post_material_cria_valida_e_bloqueia_duplicado(api):
     assert r.status_code == 201, r.text
     codigo = r.json()["codigo"]
     assert r.json()["descricao_padrao"].startswith("VALVULA ESFERA; DIAMETRO NOMINAL: 2POL")
-    m = (await api.get(f"/v1/materiais/{codigo}", headers=_sol())).json()
+    m = (await api.get(f"/v1/materiais/{codigo}", headers=_user())).json()
     assert m["status"] == "ATIVO" and all(e["aprovador"] == "camila" for e in m["evidencias"])
     ev = await linha(api.ctx.pool, "SELECT tipo FROM outbox_evento WHERE chave = %s", (codigo,))
     assert ev["tipo"] == "material.criado"
-    assert (await api.get(f"/v1/pedidos/{pid}", headers=_sol())).json()["codigo_material"] == codigo
+    assert (await api.get(f"/v1/pedidos/{pid}", headers=_user())).json()["codigo_material"] == codigo
     # same identity again: the pipeline now finds it (JA_EXISTE); forcing a write is refused by V-14
     pid2 = await _pedido(api, VALVULA_TEXTO)
     await _processar(api)
@@ -191,11 +191,11 @@ async def test_resolucao_usar_codigo_e_devolver(api):
 async def test_cancelar(api):
     pid = await _pedido(api, PARAFUSO_SEM_CLASSE)
     await _processar(api)
-    assert (await api.post(f"/v1/pedidos/{pid}/cancelar", json={"motivo": "x"}, headers=_sol("outro"))).status_code == 403
-    r = await api.post(f"/v1/pedidos/{pid}/cancelar", json={"motivo": "não preciso mais"}, headers=_sol())
+    r = await api.post(f"/v1/pedidos/{pid}/cancelar", json={"motivo": "não preciso mais"}, headers=_user("outro"))
     assert r.json()["status"] == "CANCELADO"
-    assert (await api.post(f"/v1/pedidos/{pid}/cancelar", json={"motivo": "x"}, headers=_sol())).status_code == 409
+    assert (await api.post(f"/v1/pedidos/{pid}/cancelar", json={"motivo": "x"}, headers=_user())).status_code == 409
     assert (await linha(api.ctx.pool, "SELECT count(*) AS n FROM pedido WHERE id = %s", (pid,)))["n"] == 1
+    assert (await linha(api.ctx.pool, "SELECT responsavel FROM decisao WHERE pedido_id = %s AND saida = 'CANCELADO'", (pid,)))["responsavel"] == "outro"
 
 
 async def _proposta(pool, tipo, alvo, dados, exige_fiscal=False):
@@ -285,7 +285,7 @@ async def test_outbox_pela_api(api):
         ("get", "/v1/propostas", {"X-Internal-Token": TOKEN_TESTE, "X-User-Role": "servico", "X-Service-Name": "worker-service"}, 403),
         ("post", "/v1/pedidos", {"X-Internal-Token": TOKEN_TESTE, "X-User-Role": "servico", "X-Service-Name": "worker-service"}, 403),
         ("get", "/v1/propostas", {"X-User-Role": "cadastrista", "X-User-Id": "camila"}, 401),
-        ("post", "/v1/materiais", headers("solicitante"), 403),
+        ("post", "/v1/materiais", headers("solicitante"), 401),
         ("delete", "/v1/materiais/1", headers("cadastrista"), 405),
         ("delete", "/v1/pedidos/1", headers("cadastrista"), 405),
         ("delete", "/v1/equivalencias/1/desativar", headers("cadastrista"), 405),
@@ -299,6 +299,6 @@ async def test_matriz_de_acesso(api, metodo, rota, hdrs, status):
 
 
 async def test_entrada_invalida_nao_vaza_detalhe_interno(api):
-    r = await api.post("/v1/pedidos", json={"canal": "FAX", "texto": ""}, headers=_sol())
+    r = await api.post("/v1/pedidos", json={"canal": "FAX", "texto": ""}, headers=_user())
     assert r.status_code == 422 and r.json()["erro"]["codigo"] == "ENTRADA_INVALIDA"
     assert "Traceback" not in r.text

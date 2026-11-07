@@ -113,7 +113,7 @@ async def _rodar(banco, settings, llm, ids):
                 corpo = {"canal": p["canal"], "texto": p["texto"]}
                 if p["anexo"]:
                     corpo["anexo"] = {"tipo": p["anexo_tipo"], "conteudo": p["anexo"]}
-                r = await api.post("/v1/pedidos", json=corpo, headers={**headers("solicitante", "rafael"), "Idempotency-Key": pid})
+                r = await api.post("/v1/pedidos", json=corpo, headers={**headers("cadastrista", "rafael"), "Idempotency-Key": pid})
                 assert r.status_code == 202, r.text
                 criados[pid] = r.json()["pedido_id"]
                 await processar_pendentes(app.state.ctx)  # one at a time so the second notebook sees the first
