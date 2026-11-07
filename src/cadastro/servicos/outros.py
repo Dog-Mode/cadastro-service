@@ -1,4 +1,4 @@
-"""Proposals, equivalence links and the outbox read by the busca-service."""
+"""Proposals, equivalence links and the outbox read by the worker-service."""
 
 import logging
 

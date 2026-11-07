@@ -258,7 +258,7 @@ async def test_equivalencias(api):
 
 
 def _servico():
-    return {"X-Internal-Token": TOKEN_TESTE, "X-User-Role": "servico", "X-Service-Name": "busca-service"}
+    return {"X-Internal-Token": TOKEN_TESTE, "X-User-Role": "servico", "X-Service-Name": "worker-service"}
 
 
 async def test_outbox_pela_api(api):
@@ -281,9 +281,9 @@ async def test_outbox_pela_api(api):
     "metodo, rota, hdrs, status",
     [
         ("get", "/v1/eventos", headers("cadastrista"), 403),
-        ("get", "/v1/materiais/1", {"X-Internal-Token": TOKEN_TESTE, "X-User-Role": "servico", "X-Service-Name": "busca-service"}, 403),
-        ("get", "/v1/propostas", {"X-Internal-Token": TOKEN_TESTE, "X-User-Role": "servico", "X-Service-Name": "busca-service"}, 403),
-        ("post", "/v1/pedidos", {"X-Internal-Token": TOKEN_TESTE, "X-User-Role": "servico", "X-Service-Name": "busca-service"}, 403),
+        ("get", "/v1/materiais/1", {"X-Internal-Token": TOKEN_TESTE, "X-User-Role": "servico", "X-Service-Name": "worker-service"}, 403),
+        ("get", "/v1/propostas", {"X-Internal-Token": TOKEN_TESTE, "X-User-Role": "servico", "X-Service-Name": "worker-service"}, 403),
+        ("post", "/v1/pedidos", {"X-Internal-Token": TOKEN_TESTE, "X-User-Role": "servico", "X-Service-Name": "worker-service"}, 403),
         ("get", "/v1/propostas", {"X-User-Role": "cadastrista", "X-User-Id": "camila"}, 401),
         ("post", "/v1/materiais", headers("solicitante"), 403),
         ("delete", "/v1/materiais/1", headers("cadastrista"), 405),

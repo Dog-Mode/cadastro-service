@@ -71,8 +71,8 @@ def _servico(nome: str | None) -> dict:
 
 
 async def test_servico_busca_aceito_so_na_rota_dele(cliente):
-    assert (await cliente.get("/v1/teste/servico", headers=_servico("busca-service"))).status_code == 200
-    proibido = await cliente.get("/v1/teste/cadastrista", headers=_servico("busca-service"))
+    assert (await cliente.get("/v1/teste/servico", headers=_servico("worker-service"))).status_code == 200
+    proibido = await cliente.get("/v1/teste/cadastrista", headers=_servico("worker-service"))
     assert proibido.status_code == 403
 
 

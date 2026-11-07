@@ -1,4 +1,4 @@
-"""Messages exchanged with the busca-service (proposed contracts 4b and 4c in the parent ``contracts/``).
+"""Messages exchanged with the worker-service (proposed contracts 4b and 4c in the parent ``contracts/``).
 
 Unknown fields from the provider are ignored, so additive changes on its side never break us.
 """

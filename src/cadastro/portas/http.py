@@ -1,4 +1,4 @@
-"""HTTP client for the busca-service: timeout, internal token, traceparent, retry with backoff.
+"""HTTP client for the worker-service: timeout, internal token, traceparent, retry with backoff.
 
 Every call degrades instead of failing the pipeline: a failed search is reported as incomplete (so
 DECIDE never answers ITEM_NOVO), failed examples are empty, a failed enrichment finds nothing.
@@ -21,7 +21,7 @@ from cadastro.portas.modelos import (
 
 logger = logging.getLogger(__name__)
 
-_TENTATIVAS = 3  # first call + 2 retries; every busca-service call here is read-only
+_TENTATIVAS = 3  # first call + 2 retries; every worker-service call here is read-only
 _BACKOFF_S = 0.2
 
 
@@ -65,15 +65,15 @@ class ClienteBuscaHttp:
                 if resposta.status_code < 500:
                     resposta.raise_for_status()
                     return resposta.json()
-                logger.warning("busca-service %s answered %d (attempt %d)", rota, resposta.status_code, tentativa)
+                logger.warning("worker-service %s answered %d (attempt %d)", rota, resposta.status_code, tentativa)
             except httpx.HTTPStatusError as e:
-                logger.error("busca-service %s rejected the request: %d", rota, e.response.status_code)
+                logger.error("worker-service %s rejected the request: %d", rota, e.response.status_code)
                 return None
             except (httpx.TransportError, ValueError) as e:
-                logger.warning("busca-service %s failed (attempt %d): %s", rota, tentativa, e)
+                logger.warning("worker-service %s failed (attempt %d): %s", rota, tentativa, e)
             if tentativa < _TENTATIVAS:
                 await asyncio.sleep(_BACKOFF_S * 2 ** (tentativa - 1))
-        logger.error("busca-service %s unavailable after %d attempts", rota, _TENTATIVAS)
+        logger.error("worker-service %s unavailable after %d attempts", rota, _TENTATIVAS)
         return None
 
     async def similares(self, req: RequisicaoBusca, traceparent: str | None = None) -> RespostaBusca:
@@ -84,7 +84,7 @@ class ClienteBuscaHttp:
         try:
             return RespostaBusca.model_validate(dados)
         except ValueError as e:
-            logger.error("Invalid search response from busca-service: %s", e)
+            logger.error("Invalid search response from worker-service: %s", e)
             return RespostaBusca(busca_completa=False)
 
     async def exemplos(self, req: RequisicaoExemplos, traceparent: str | None = None) -> list[Exemplo]:
@@ -93,7 +93,7 @@ class ClienteBuscaHttp:
         try:
             return [Exemplo.model_validate(e) for e in (dados or {}).get("exemplos", [])]
         except ValueError as e:
-            logger.error("Invalid examples response from busca-service: %s", e)
+            logger.error("Invalid examples response from worker-service: %s", e)
             return []
 
     async def enriquecer(
@@ -109,5 +109,5 @@ class ClienteBuscaHttp:
         try:
             return RespostaEnriquecimento.model_validate(dados)
         except ValueError as e:
-            logger.error("Invalid enrichment response from busca-service: %s", e)
+            logger.error("Invalid enrichment response from worker-service: %s", e)
             return vazio

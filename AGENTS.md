@@ -16,7 +16,7 @@ Enriquece → Busca similares → Decide → Validação), keep the decision wit
 write materials only on an explicit request by the cadastrista. Also runs the saneamento trigger,
 which reuses the pipeline and produces proposals instead of writes. Owns the canonical normalization.
 
-Not here: the index, Busca exemplos, Busca similares and Enriquece belong to the `busca-service`
+Not here: the index, Busca exemplos, Busca similares and Enriquece belong to the `worker-service`
 (Yuri), consumed through the contracts in the parent `contracts/`; until it exists, a local stub with
 the same interface is used.
 
@@ -102,10 +102,10 @@ the automated end-to-end test (`tests/test_ponta_a_ponta.py`) covers the same sa
 | `GET /v1/materiais/{codigo}` | solicitante / cadastrista | Material, attribute states, evidence, links |
 | `POST /v1/equivalencias`, `/{id}/desativar` | cadastrista | Link (never a merge) and its deactivation |
 | `GET /v1/propostas`, `POST /{id}/aprovar`, `/{id}/rejeitar` | cadastrista | Proposals and their history |
-| `GET /v1/eventos?status=pendente`, `POST /v1/eventos/{id}/ack` | servico (`busca-service`) | Outbox polling |
+| `GET /v1/eventos?status=pendente`, `POST /v1/eventos/{id}/ack` | servico (`worker-service`) | Outbox polling |
 
 There is no `DELETE` route. Cross-service schemas live in the parent `contracts/` (changes need
-Miqueias and Yuri); the busca-service client follows the proposed v1 schemas.
+Miqueias and Yuri); the worker-service client follows the proposed v1 schemas.
 
 ## Data
 

@@ -1,8 +1,8 @@
-"""Local stand-in for the busca-service, used while ``BUSCA_SERVICE_URL`` is empty.
+"""Local stand-in for the worker-service, used while ``BUSCA_SERVICE_URL`` is empty.
 
 Same interface as the HTTP client. It runs only the exact and keyword modes over this service's own
 tables (no semantic index), so it reports ``modos_executados`` without ``SEMANTICA``. Enrichment
-finds nothing: external sources are the busca-service's job.
+finds nothing: external sources are the worker-service's job.
 """
 
 import logging
@@ -147,7 +147,7 @@ class StubBusca:
 
 
 class StubEnriquecimento:
-    """Finds nothing: external enrichment belongs to the busca-service."""
+    """Finds nothing: external enrichment belongs to the worker-service."""
 
     async def enriquecer(
         self, req: RequisicaoEnriquecimento, traceparent: str | None = None

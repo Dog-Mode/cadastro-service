@@ -21,7 +21,7 @@ PAPEL_CADASTRISTA = "cadastrista"
 PAPEL_SERVICO = "servico"
 _PAPEIS = frozenset({PAPEL_SOLICITANTE, PAPEL_CADASTRISTA, PAPEL_SERVICO})
 # Only this service may use the technical role, and only on the outbox routes.
-SERVICOS_PERMITIDOS = frozenset({"busca-service"})
+SERVICOS_PERMITIDOS = frozenset({"worker-service"})
 
 
 @dataclass(frozen=True)
