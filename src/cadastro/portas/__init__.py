@@ -1,4 +1,4 @@
-"""Ports to the busca-service: HTTP client when configured, local stub otherwise."""
+"""Ports to the worker-service: HTTP client when configured, local stub otherwise."""
 
 import logging
 from dataclasses import dataclass
@@ -44,7 +44,7 @@ def criar_portas(settings: Settings, pool: AsyncConnectionPool) -> Portas:
             settings.busca_timeout_s,
             settings.enriquece_timeout_s,
         )
-        logger.info("Using the busca-service at its configured URL")
+        logger.info("Using the worker-service at its configured URL")
         return Portas(busca=cliente, enriquecimento=cliente, cliente_http=cliente)
     logger.warning(
         "BUSCA_SERVICE_URL is empty: using the local search stub (no semantic search, no enrichment)"

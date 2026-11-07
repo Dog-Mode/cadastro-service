@@ -157,7 +157,7 @@ async def obter_lote(lote_id: int, request: Request, quem: Cadastrista) -> dict:
     return await saneamento.obter_lote(_pool(request), lote_id)
 
 
-# ── Outbox (busca-service only) ──────────────────────────────────────────────
+# ── Outbox (worker-service only) ──────────────────────────────────────────────
 
 
 @router.get("/eventos")

@@ -1,4 +1,4 @@
-"""Ports to the busca-service. The pipeline depends only on these protocols."""
+"""Ports to the worker-service. The pipeline depends only on these protocols."""
 
 from typing import Protocol
 

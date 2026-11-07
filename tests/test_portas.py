@@ -1,4 +1,4 @@
-"""Ports to the busca-service: HTTP client degradation and the local stub."""
+"""Ports to the worker-service: HTTP client degradation and the local stub."""
 
 import json
 

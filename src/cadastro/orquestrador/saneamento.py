@@ -6,7 +6,7 @@ approves and applies through ``PUT /v1/materiais/{codigo}``. Findings:
   oldest, i.e. the smallest number — plan D27);
 - CORRECAO of NCM: flagged for the tax team (``exige_fiscal``), never applied by this service;
 - CORRECAO of unit: only when the current unit is a spelling of the class standard (plan D28);
-- ENRIQUECIMENTO: values found by the busca-service, with their source.
+- ENRIQUECIMENTO: values found by the worker-service, with their source.
 """
 
 import json
