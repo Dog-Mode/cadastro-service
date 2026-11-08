@@ -9,3 +9,6 @@ tests/fixtures/*
 !tests/fixtures/pedidos_amostra.json
 **/__pycache__
 .pytest_cache
+logs
+runs
+data
