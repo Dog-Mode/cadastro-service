@@ -43,10 +43,11 @@ async def test_shared_base_sync_preserves_original_and_records_approval(banco, s
     from cadastro.store import publication
     from banco_util import inserir_material, linha
     await inserir_material(banco, "9001", "ORIGINAL", None)
+    await inserir_material(banco, "9002", "DUPLICATE ORIGINAL", None)
     row = {column: "" for column in COLUMNS}
     row.update(CODIGO_MATERIAL="9001", DESCRICAO_LONGA="APPROVED", STATUS="ATIVO", UNIDADE_MEDIDA="PC")
     pointer = {"versao": 1, "aprovado_por": "verified-user"}
-    monkeypatch.setattr(publication, "read_current", lambda uri: (pointer, [row], []))
+    monkeypatch.setattr(publication, "read_current", lambda uri: (pointer, [row], [{"CODIGO_ORIGINAL": "9002", "CODIGO_SUGERIDO": "9001", "SITUACAO": "ABSORVIDO"}]))
     ctx = SimpleNamespace(pool=banco, settings=settings.model_copy(update={"cadastro_vigente_uri": "s3://bucket/vigente/vigente.json"}))
     await publication.synchronize(ctx)
     material = await linha(banco, "SELECT * FROM material WHERE codigo = '9001'")
@@ -58,3 +59,7 @@ async def test_shared_base_sync_preserves_original_and_records_approval(banco, s
     await publication.synchronize(ctx)
     saved = await linha(banco, "SELECT value FROM sequence WHERE name = 'shared_base_version'")
     assert saved["value"] == 1
+    blocked = await linha(banco, "SELECT * FROM material WHERE codigo = '9002'")
+    assert blocked["status"] == "BLOQUEADO" and blocked["codigo_ativo"] == "9001"
+    event = await linha(banco, "SELECT dados FROM outbox_evento WHERE tipo = 'material.bloqueado'")
+    assert event["dados"]["saneamento_aprovado"] == pointer

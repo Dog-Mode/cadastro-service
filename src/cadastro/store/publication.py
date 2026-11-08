@@ -113,7 +113,12 @@ async def synchronize(ctx):
                             await evento(conn, "material.atualizado", updated["codigo"], updated["versao"], payload)
                     for row in mapping:
                         if row["SITUACAO"] == "ABSORVIDO":
-                            await conn.execute("UPDATE material SET status = 'BLOQUEADO', codigo_ativo = ?, versao = versao + 1 WHERE codigo = ? AND (status <> 'BLOQUEADO' OR codigo_ativo IS NOT ?)", (row["CODIGO_SUGERIDO"], row["CODIGO_ORIGINAL"], row["CODIGO_SUGERIDO"]))
+                            blocked = await (await conn.execute("UPDATE material SET status = 'BLOQUEADO', codigo_ativo = ?, versao = versao + 1 WHERE codigo = ? AND (status <> 'BLOQUEADO' OR codigo_ativo IS NOT ?) RETURNING *", (row["CODIGO_SUGERIDO"], row["CODIGO_ORIGINAL"], row["CODIGO_SUGERIDO"]))).fetchone()
+                            if blocked:
+                                attributes = await (await conn.execute("SELECT * FROM material_atributo WHERE codigo = ?", (blocked["codigo"],))).fetchall()
+                                payload = dados_material(blocked, attributes)
+                                payload["saneamento_aprovado"] = pointer
+                                await evento(conn, "material.bloqueado", blocked["codigo"], blocked["versao"], payload)
                     await conn.execute("INSERT INTO sequence (name, value) VALUES ('shared_base_version', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value", (pointer["versao"],))
     target = ctx.settings.cadastro_publicacao_prefixo
     if target:
