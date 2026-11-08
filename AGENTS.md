@@ -35,6 +35,7 @@ Python 3.11 · uv · FastAPI · Pydantic v2 · PostgreSQL (schema `cadastro`) ·
 uv sync                                   # install
 uv run pytest -q                          # tests (no real key needed; `db` tests skip without a DB)
 uv run cadastro-service                   # run; needs the variables in .env.example in the environment
+uv run cadastro-verificar-auditoria logs/enriquecimento/<sessao>   # verify local/S3 agent logs
 uv run cadastro-importar --sqlite <etl/data/processed/materiais.sqlite>   # one-off seed import
 uv run cadastro-carregar-ncm --arquivo dados/ncm/ncm_AAAA-MM-DD.json    # official NCM table (see dados/ncm/README.md)
 docker build -t dogmode-cadastro .        # container
@@ -58,6 +59,11 @@ S3 inputs use `CADASTRO_BUSCA_S3_VIGENTE` and `CADASTRO_BUSCA_S3_NOVOS` plus the
 build argument `CADASTRO_S3_EXTRA=1`). Enrichment uses `CADASTRO_LLM_MODEL_ENRIQUECE`,
 `CADASTRO_ENRIQUECE_FONTES_PATH`, `CADASTRO_ENRIQUECE_MAX_PASSOS` and `ENRIQUECE_TIMEOUT_S`; all are
 documented in `.env.example` and the runbook. Empty model/policy never grants unverified external data.
+`CADASTRO_ENRIQUECE_AUDITORIA` selects a writable local directory (default `logs/enriquecimento`) or
+an existing S3 audit prefix. Every investigation persists saneamento-compatible `eventos.jsonl` and
+`sessao.json` with timestamps, state, provider token usage and chained hashes. No audit means no
+agent action/proposal. Compose persists the logs in its own volume; S3 requires the existing `s3`
+extra and scoped PutObject/GetObject on the chosen audit prefix, without master-data write access.
 Catalog eligibility is independently checked against real-record source provenance, not request flags.
 Review examples require confirmed attribute evidence. Existing public API/OpenAPI stays unchanged.
 

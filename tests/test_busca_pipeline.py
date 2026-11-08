@@ -7,6 +7,7 @@ from banco_util import inserir_material, linhas, popular_pdm
 from cadastro.app import create_app
 from cadastro.busca.local import BuscaLocal
 from cadastro.enriquecimento.agente import EnriquecimentoLocal
+from cadastro.enriquecimento.auditoria import verificar_sessao
 from cadastro.llm.falso import ClienteLLMFalso
 from cadastro.orquestrador.worker import processar_pendentes
 from conftest import headers
@@ -87,6 +88,9 @@ async def test_attachment_enrichment_is_proposed_and_audited_before_possible_dup
     assert enriched['evidencias'][0]['fonte']['tipo'] == 'ANEXO'
     audit = await linhas(banco, "SELECT saida FROM execucao_etapa WHERE etapa = 'fontes_enriquecimento'")
     assert audit[0]['saida']['resultados'][0]['status'] == 'ACEITO'
+    session = audit[0]['saida']['auditoria']
+    assert session['status'] == 'concluido'
+    assert verificar_sessao(session['auditoria'])['valido']
 
 
 async def test_native_incomplete_search_cannot_confirm_existing(banco, settings):

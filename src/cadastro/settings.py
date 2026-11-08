@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     cadastro_llm_model_enriquece: str = ''
     cadastro_enriquece_fontes_path: str = ''
     cadastro_enriquece_max_passos: int = Field(default=6, ge=1, le=8)
+    cadastro_enriquece_auditoria: str = 'logs/enriquecimento'
     allowlist_dominios_path: str = ""
     fora_do_pdm_limiar_n: int = 3
     cadastro_candidatos_extrair_max: int = 3
@@ -59,6 +60,7 @@ class Settings(BaseSettings):
         "cadastro_database_url",
         "cadastro_llm_model_classifica",
         "cadastro_llm_model_extrai",
+        "cadastro_enriquece_auditoria",
     )
     @classmethod
     def _nao_vazio(cls, value: SecretStr | str) -> SecretStr | str:

@@ -237,8 +237,12 @@ async def _enriquecer(ctx: Contexto, classe: ClassePdm, spec: Especificacao, tp:
                 regra='ENRIQUECIMENTO: caixa normalizada com valor literal verificado na fonte'))
     rodada = await _pedido_rodada(ctx, spec.pedido_id)
     if rodada is not None:
+        registro = resposta.model_dump(mode='json')
+        audit = getattr(ctx.portas.enriquecimento, 'auditoria_ultima', lambda: None)()
+        if audit:
+            registro['auditoria'] = audit
         await _registrar_etapa(ctx, spec.pedido_id, rodada, 'fontes_enriquecimento', 'OK',
-            time.monotonic(), resposta.model_dump(mode='json'), traceparent=tp)
+            time.monotonic(), registro, traceparent=tp)
     return novo
 
 

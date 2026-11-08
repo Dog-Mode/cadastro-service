@@ -72,4 +72,7 @@ def criar_portas(settings: Settings, pool: AsyncConnectionPool, pdm: Pdm | None 
     return Portas(busca=BuscaLocal(repository, factory, settings.busca_timeout_s),
         enriquecimento=EnriquecimentoLocal(repository, pdm or Pdm({}, frozenset()), llm,
             settings.cadastro_llm_model_enriquece, sources, settings.enriquece_timeout_s,
-            settings.cadastro_enriquece_max_passos))
+            settings.cadastro_enriquece_max_passos, settings.cadastro_enriquece_auditoria,
+            secrets=(settings.anthropic_api_key.get_secret_value(),
+                     settings.internal_service_token.get_secret_value(),
+                     settings.cadastro_database_url.get_secret_value())))

@@ -7,6 +7,7 @@ caller routes the request to a human instead of guessing.
 
 import json
 import logging
+from contextvars import ContextVar
 from typing import Any, Protocol
 
 import anthropic
@@ -48,17 +49,29 @@ class ClienteLLM(Protocol):
 class ClienteAnthropic:
     """:class:`ClienteLLM` over the Anthropic Messages API."""
 
-    def __init__(self, api_key: str, timeout_s: float, limite_chamadas: int | None = None) -> None:
+    def __init__(self, api_key: str, timeout_s: float, limite_chamadas: int | None = None,
+                 max_retries: int = 2) -> None:
         """Create the client (one per process).
 
         Args:
             api_key: ``ANTHROPIC_API_KEY``.
             timeout_s: Per-request timeout; the SDK retries 429/5xx/connection errors twice.
             limite_chamadas: Optional hard budget of calls for this client (end-to-end tests).
+            max_retries: SDK retries; zero for a strictly bounded paid smoke.
         """
-        self._cliente = anthropic.AsyncAnthropic(api_key=api_key, timeout=timeout_s, max_retries=2)
+        self._cliente = anthropic.AsyncAnthropic(api_key=api_key, timeout=timeout_s, max_retries=max_retries)
         self._limite = limite_chamadas
         self.chamadas = 0
+        self._ultima_chamada = ContextVar(f'claude_usage_{id(self)}', default=None)
+
+    def metricas_ultima_chamada(self) -> dict | None:
+        """Actual provider usage for the current task; never shared across concurrent requests."""
+        value = self._ultima_chamada.get()
+        return dict(value) if value else None
+
+    async def fechar(self) -> None:
+        """Close the provider transport owned by this adapter."""
+        await self._cliente.close()
 
     def _contar(self, etapa: str) -> None:
         if self._limite is not None and self.chamadas >= self._limite:
@@ -67,20 +80,30 @@ class ClienteAnthropic:
         self.chamadas += 1
 
     async def _criar(self, etapa: str, **kwargs: Any) -> Any | None:
+        self._ultima_chamada.set({'uso': None, 'motivo_fim': None, 'request_id': None})
         self._contar(etapa)
         try:
             resposta = await self._cliente.beta.messages.create(
                 betas=[_BETA_FALLBACK], fallbacks="default", **kwargs
             )
         except anthropic.RateLimitError as e:
+            self._ultima_chamada.set({'uso': None, 'erro': 'RATE_LIMIT', 'motivo_fim': None})
             logger.error("LLM rate limited at stage %s: %s", etapa, e.status_code)
             return None
         except anthropic.APIStatusError as e:
+            self._ultima_chamada.set({'uso': None, 'erro': 'API_STATUS', 'status_code': e.status_code})
             logger.error("LLM API error at stage %s: %s", etapa, e.status_code)
             return None
         except anthropic.APIConnectionError as e:
+            self._ultima_chamada.set({'uso': None, 'erro': 'CONNECTION_ERROR'})
             logger.error("LLM unreachable at stage %s: %s", etapa, type(e).__name__)
             return None
+        usage = getattr(resposta, 'usage', None)
+        self._ultima_chamada.set({'uso': {
+            name: getattr(usage, name, None) for name in ('input_tokens', 'output_tokens',
+                'cache_creation_input_tokens', 'cache_read_input_tokens')
+        } if usage else None, 'motivo_fim': resposta.stop_reason,
+            'request_id': getattr(resposta, '_request_id', None) or getattr(resposta, 'id', None)})
         if resposta.stop_reason == "refusal":
             categoria = getattr(resposta.stop_details, "category", None)
             logger.warning("LLM refused at stage %s (category %s)", etapa, categoria)
@@ -116,6 +139,7 @@ class ClienteAnthropic:
         try:
             return json.loads(texto) if texto else None
         except json.JSONDecodeError as e:
+            self._ultima_chamada.set({**(self._ultima_chamada.get() or {}), 'erro': 'JSON_INVALIDO'})
             logger.error("LLM returned invalid JSON at stage %s: %s", etapa, e)
             return None
 

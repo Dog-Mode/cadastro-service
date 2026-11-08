@@ -111,7 +111,56 @@ necessary before a quality claim. No PR workflow exists in Cadastro; these local
 
 The editable architecture lives in the parent at `docs/diagrams/busca-enriquecimento.drawio`.
 
-### Verification recorded on 2026-11-08
+## Agent audit (same format as saneamento)
+
+Every investigation now creates `<CADASTRO_ENRIQUECE_AUDITORIA>/<sessao>/eventos.jsonl` and
+`sessao.json`. Default: `logs/enriquecimento`, already excluded from Git. The session ID is UTC time
+plus a random suffix, e.g. `20261108T125419Z-77a902`. Saneamento-compatible events have `seq`, `ts`,
+`sessao`, `tipo`, `estado`, and `hash = SHA256(previous hash + canonical sorted JSON body)` starting
+from 64 zeroes. The summary records status, event count, final hash/state, model and proposed values.
+
+Events include start/request, tool intent **before** action (with its actual justification), tool
+result/error/duration, model intent before the paid call, structured model response and provider usage,
+deterministic attribute validation, blocks and final status. Source documents stay referenced by
+location/hash; hidden reasoning is never logged. Known service secrets, API-key-shaped strings and
+bearer tokens are redacted before hashing/writing. Fake providers have unknown token counts (`null`),
+never invented usage. Request/session and provider usage are task-local so concurrent sessions cannot
+share their log state. The pipeline's `fontes_enriquecimento` step records the session reference.
+
+Audit writes are mandatory: the agent cannot execute a tool/model call without its durable intent
+event, nor return proposals if final auditing fails. The normal pipeline routes audit failure to
+FALHA_TECNICA. Model refusal/failure, timeout, invalid action and budget exhaustion are recorded as
+interrupted; malformed actions are constrained to `consultar`/`concluir` by the structured schema.
+Logs use atomic local replacements; S3 uses IfNoneMatch for new objects and IfMatch for subsequent
+updates. This hash chain detects corruption against the retained summary; it is not a cryptographic
+signature against an actor able to rewrite the entire audit and summary.
+
+Compose stores audit under `/auditoria/enriquecimento` in the dedicated `cadastro-auditoria` volume,
+owned by the non-root application user. It survives container recreation. For an existing S3
+destination, install the `s3` extra and set `CADASTRO_ENRIQUECE_AUDITORIA` to
+`s3://<bucket>/agent_logs/enriquecimento`. Grant only audit-prefix writes/reads to the service role;
+this feature does not deploy AWS permissions or write material datasets.
+
+Verify without another model call:
+
+```bash
+uv run cadastro-verificar-auditoria logs/enriquecimento/<sessao>
+```
+
+Explicit live smoke (one paid call, retries disabled, illustrative attachment, no material writes):
+
+```bash
+uv run --env-file .env python scripts/verificar_enriquecimento_claude.py --modelo <ID-disponivel-na-conta>
+```
+
+On 2026-11-08 the live smoke passed with the account's `claude-haiku-5-5`: proposed VEDACAO from the
+illustrative attachment; 1,160 provider input tokens, 453 output tokens, seven audit events, valid
+chain/summary and no leaked key. Session `20261108T125419Z-77a902` is a local generated artifact, not
+committed data. An earlier live run was correctly blocked for an unsupported action; the model schema
+and attachment instructions were tightened before the passing run. No real manufacturer lookup or
+live S3 audit permission is claimed by this smoke.
+
+### Initial checkpoint verification on 2026-11-08
 
 - `uv run pytest -q` with a dedicated PostgreSQL 17 container: **292 passed, 2 skipped** (paid real-LLM
   tests), one existing pytest-asyncio event-loop-policy deprecation warning. Includes native ASGI
@@ -124,3 +173,15 @@ The editable architecture lives in the parent at `docs/diagrams/busca-enriquecim
 - Editable diagram XML parses, IDs are unique, and source/target references have no dangling IDs.
 - No live Claude key is set; AWS/S3 and real catalog lookup are unverified. No blind real-data quality
   evaluation, deployment, source push or pull request is claimed by this checkpoint.
+
+### Audit follow-up verification on 2026-11-08
+
+- Full suite with disposable PostgreSQL: **305 passed, 2 skipped**; paid model checks were exercised
+  separately by the one-call script, without injecting the real key into the unit/database suite.
+- Live Claude smoke and the actual saneamento `check_chain` implementation both accepted the seven
+  events of session `20261108T125419Z-77a902` with the same final hash.
+- Tests cover redaction, altered/truncated events, missing/mismatching summary, source/model intent
+  durability, final audit failure, concurrent sessions/provider usage, timeout and S3 conditional writes.
+- Updated Docker image built. A non-root container created an audit in a dedicated named volume;
+  another container verified it with the volume mounted read-only, demonstrating persistence across
+  container removal. No real S3 writes, IAM changes or deployment were performed.
