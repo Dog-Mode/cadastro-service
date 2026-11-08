@@ -47,3 +47,6 @@ dev = [
 
 [tool.uv.sources]
 cadastro-rag-mvp = { path = "../Rag-Tools" }
+
+[project.optional-dependencies]
+semantic = ["sentence-transformers>=3,<6"]

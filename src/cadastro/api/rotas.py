@@ -179,4 +179,10 @@ async def buscar_classes(request: Request, quem: Usuario,
                          q: Annotated[str, Query(min_length=1, max_length=500)],
                          limite: Annotated[int, Query(ge=1, le=20)] = 10) -> list[dict]:
     """Retrieve class hypotheses without confirming identity or classification."""
-    return await asyncio.to_thread(request.app.state.consulta_pdm.buscar, q, limite)
+    from cadastro_rag.retrieval import BackendUnavailableError
+    from cadastro.api.erros import ErroApi
+    try:
+        return await asyncio.to_thread(request.app.state.consulta_pdm.buscar, q, limite)
+    except BackendUnavailableError as exc:
+        logger.warning("PDM semantic search unavailable: type=%s", type(exc).__name__)
+        raise ErroApi(503, "BUSCA_SEMANTICA_INDISPONIVEL", "A busca semântica está indisponível. Tente novamente.") from None

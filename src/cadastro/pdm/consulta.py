@@ -1,5 +1,10 @@
 """Read-only PDM projection and Rag-Tools ranking over the owning service snapshot."""
+from threading import Lock
+import re
 from cadastro.pdm.modelo import Pdm
+from cadastro_rag.retrieval import BackendUnavailableError
+from cadastro_rag.embeddings import EmbeddingProvider
+
 from cadastro_rag.retrieval import Retriever, tokenize
 
 
@@ -24,29 +29,50 @@ def projetar(pdm: Pdm) -> dict:
 
 
 class ConsultaPdm:
-    """Build the lexical index once per loaded PDM; no model load or API call."""
-    def __init__(self, pdm: Pdm):
+    """Name-only lexical retrieval, then an explicitly configured neural fallback."""
+    def __init__(self, pdm: Pdm, semantic_factory=None):
         self.schema = projetar(pdm)
         self.classes = {c["id"]: c for c in self.schema["classes"]}
         self.name_tokens = {
-            c["id"]: set(tokenize(" ".join([c["substantivo"], c["qualificador"] or "", *c["substantivos"]])))
+            c["id"]: set(tokenize(" ".join([c["substantivo"], c["qualificador"] or ""])))
             for c in self.classes.values()
         }
         self.vocabulary = set().union(*self.name_tokens.values()) if self.name_tokens else set()
-        self.index = Retriever([{"id": c["id"], "text": " ".join([
-            c["id"], c["substantivo"], c["qualificador"] or "", *c["substantivos"],
-            *[a["nome"] for a in c["atributos"]]]), "metadata": {}}
-            for c in self.classes.values()], lazy=True)
+        self.documents = [{"id": c["id"], "text": " ".join([
+            c["substantivo"], c["qualificador"] or ""]), "metadata": {}}
+            for c in self.classes.values()]
+        self.index = Retriever(self.documents, lazy=True)
+        self._semantic_factory = semantic_factory
+        self._semantic_index = None
+        self._semantic_lock = Lock()
+
+    def _fallback(self, texto: str, limite: int) -> list[dict]:
+        if self._semantic_factory is None:
+            return []
+        if not self._semantic_lock.acquire(timeout=10):
+            raise BackendUnavailableError("Semantic search is busy; try again")
+        try:
+            if self._semantic_index is None:
+                self._semantic_index = self._semantic_factory(self.documents)
+            hits = self._semantic_index.search(texto, mode="semantic", k=limite)
+            return [{"classe": self.classes[h["id"]], "score": h["score"],
+                     "termos": [], "expansoes": {}, "metodo": "semantic"} for h in hits]
+        finally:
+            self._semantic_lock.release()
 
     def buscar(self, texto: str, limite: int = 10) -> list[dict]:
         """Return hypotheses and raw BM25 relevance, never class confirmation."""
-        termos = set(tokenize(texto))
+        original = texto.strip().upper()
+        if re.fullmatch(r"PDM[0-9]+", original):
+            return [{"classe": self.classes[original], "score": 0.0, "termos": [original],
+                     "expansoes": {}, "metodo": "id"}] if original in self.classes else []
+        termos = {t for t in tokenize(texto) if len(t) >= 2}
         if not termos or not self.classes:
             return []
-        # Expand only alphabetic name prefixes, never part numbers, codes or short fragments.
+        # Expand name prefixes of two or more letters; numeric and punctuated identifiers stay exact.
         alternativas = {t: {t} for t in termos}
         for t in termos:
-            if t.isalpha() and len(t) >= 3 and t not in self.vocabulary:
+            if t.isalpha() and len(t) >= 2 and t not in self.vocabulary:
                 alternativas[t].update(word for word in self.vocabulary if word.startswith(t))
         consulta = " ".join(sorted(set().union(*alternativas.values())))
         hits = self.index.search(consulta, mode="textual", k=len(self.classes))
@@ -56,11 +82,26 @@ class ConsultaPdm:
                 continue
             palavras = set(tokenize(hit["text"]))
             cobertura = sum(bool(opcoes & palavras) for opcoes in alternativas.values())
+            if cobertura != len(termos):
+                continue
             resultados.append((cobertura, {
+                "metodo": "textual",
                 "classe": self.classes[hit["id"]], "score": hit["score"],
                 "termos": sorted(set().union(*alternativas.values()) & palavras),
                 "expansoes": {t: sorted(opcoes - {t}) for t, opcoes in alternativas.items() if len(opcoes) > 1},
             }))
         # Joint matches outrank an isolated common qualifier in another family.
         resultados.sort(key=lambda item: (-item[0], -item[1]["score"], item[1]["classe"]["id"]))
-        return [item for _, item in resultados[:limite]]
+        return [item for _, item in resultados[:limite]] if resultados else self._fallback(texto, limite)
+
+
+def semantic_factory(model: str, revision: str, device: str = "cpu", query_prompt: str = ""):
+    """Use cached, pinned local weights only; lexical queries do not load them."""
+    if not model:
+        return None
+    def build(documents):
+        provider = EmbeddingProvider(model=model, revision=revision, device=device,
+            batch_size=1, local_files_only=True, embedding_dimensions=1024, precision="float32")
+        return Retriever(documents, backend="sentence_transformers", provider=provider,
+                         query_prefix=query_prompt, document_prefix="", lazy=True)
+    return build
