@@ -18,7 +18,7 @@ from typing import Any
 from psycopg import AsyncConnection
 from psycopg_pool import AsyncConnectionPool
 
-from cadastro.dominio.especificacao import Especificacao, Evidencia
+from cadastro.dominio.especificacao import Especificacao, Evidencia, Transformacao
 from cadastro.etapas.classifica import FORA_DO_PDM, SERVICO, ResultadoClassificacao, classificar
 from cadastro.etapas.decide import Candidato, Decisao, ValorCandidato, decidir
 from cadastro.etapas.extrai import extrair
@@ -200,7 +200,8 @@ def _precisa_enriquecer(classe: ClassePdm, spec: Especificacao) -> list[str]:
         ap.atributo.atributo for ap in avaliar(classe, spec)
         if ap.exigido and not (spec.atributo(ap.atributo.atributo) and spec.atributo(ap.atributo.atributo).tem_valor)
     ]
-    tem_fabricante_codigo = bool(spec.fabricante and spec.referencia_fabricante)
+    tem_fabricante_codigo = bool(spec.fabricante and spec.fabricante.normalizado
+                                and spec.referencia_fabricante and spec.referencia_fabricante.normalizado)
     referencia_padronizada = bool(spec.valor("REFERENCIA") or spec.valor("NORMA"))
     return faltantes if faltantes and (tem_fabricante_codigo or referencia_padronizada) else []
 
@@ -213,7 +214,7 @@ async def _enriquecer(ctx: Contexto, classe: ClassePdm, spec: Especificacao, tp:
         pedido_id=spec.pedido_id, id_pdm=classe.id_pdm,
         fabricante=spec.fabricante.normalizado if spec.fabricante else None,
         referencia_fabricante=(spec.referencia_fabricante.normalizado if spec.referencia_fabricante else None)
-        or spec.valor("REFERENCIA"),
+        or spec.valor("REFERENCIA") or spec.valor("NORMA"),
         atributos_faltantes=faltantes,
         valores_permitidos={a: list(d.valores_permitidos) for a in faltantes
                             if (d := classe.atributo(a)) and d.valores_permitidos},
@@ -222,12 +223,29 @@ async def _enriquecer(ctx: Contexto, classe: ClassePdm, spec: Especificacao, tp:
     novo = spec.model_copy(deep=True)
     for r in resposta.resultados:
         alvo = novo.atributo(r.atributo)
+        if alvo and not alvo.tem_valor and r.motivo_rejeicao == 'FONTES_CONFLITANTES':
+            alvo.estado = 'conflitante'
         if r.status != "ACEITO" or alvo is None or alvo.tem_valor or r.atributo not in faltantes:
             continue
         alvo.valor_original, alvo.valor_normalizado = r.valor_original or r.valor, r.valor
         alvo.estado, alvo.enriquecido = "proposto_aguardando_validacao", True
+        alvo.modo = 'inferido_de_norma' if r.metodo == 'inferido_de_norma' else 'extraido'
         alvo.evidencias = [Evidencia(fonte=r.fonte, metodo=r.metodo, valor_original=r.valor_original)]
+        if alvo.valor_original != r.valor:
+            novo.transformacoes.append(Transformacao(campo=alvo.atributo,
+                original=alvo.valor_original, normalizado=r.valor,
+                regra='ENRIQUECIMENTO: caixa normalizada com valor literal verificado na fonte'))
+    rodada = await _pedido_rodada(ctx, spec.pedido_id)
+    if rodada is not None:
+        await _registrar_etapa(ctx, spec.pedido_id, rodada, 'fontes_enriquecimento', 'OK',
+            time.monotonic(), resposta.model_dump(mode='json'), traceparent=tp)
     return novo
+
+
+async def _pedido_rodada(ctx: Contexto, pedido_id: str) -> int | None:
+    async with ctx.pool.connection() as conn:
+        row = await _um(conn, 'SELECT rodada FROM pedido WHERE id = %s', (pedido_id,))
+    return row['rodada'] if row else None
 
 
 async def _candidatos(ctx: Contexto, spec: Especificacao, classe: ClassePdm, resposta) -> list[Candidato]:
@@ -259,6 +277,18 @@ async def _candidatos(ctx: Contexto, spec: Especificacao, classe: ClassePdm, res
             fabricante=m["fabricante"], referencia_fabricante=m["referencia_fabricante"],
             score=score[m["codigo"]].score, tipos_match=list(score[m["codigo"]].tipos_match),
         ))
+    # S3 is optional. Hydrate missing keys from the verified publication, never from vector text.
+    repository = getattr(ctx.portas.busca, 'repository', None)
+    if repository is not None and repository.s3 is not None:
+        known = {m['codigo'] for m in materiais}
+        for m in await repository.materiais():
+            if m['codigo'] in chaves and m['codigo'] not in known:
+                candidatos.append(Candidato(chave=m['codigo'], id_pdm=m.get('id_pdm'),
+                    status=m['status'], fabricante=m.get('fabricante'),
+                    referencia_fabricante=m.get('referencia_fabricante'),
+                    atributos={name: ValorCandidato(a.get('valor_normalizado'), a['estado'])
+                               for name, a in m.get('atributos', {}).items()},
+                    score=score[m['codigo']].score, tipos_match=list(score[m['codigo']].tipos_match)))
     return candidatos
 
 

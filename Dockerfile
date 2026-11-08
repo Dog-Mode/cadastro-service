@@ -15,9 +15,10 @@ WORKDIR /app
 # Dependencies first so code changes do not invalidate the dependency layer.
 COPY pyproject.toml uv.lock .python-version AGENTS.md ./
 ARG PDM_SEMANTIC_EXTRA=""
-RUN uv sync --frozen --no-dev --no-install-project ${PDM_SEMANTIC_EXTRA:+--extra semantic}
+ARG CADASTRO_S3_EXTRA=""
+RUN uv sync --frozen --no-dev --no-install-project ${PDM_SEMANTIC_EXTRA:+--extra semantic} ${CADASTRO_S3_EXTRA:+--extra s3}
 COPY src ./src
-RUN uv sync --frozen --no-dev ${PDM_SEMANTIC_EXTRA:+--extra semantic}
+RUN uv sync --frozen --no-dev ${PDM_SEMANTIC_EXTRA:+--extra semantic} ${CADASTRO_S3_EXTRA:+--extra s3}
 # Demo script and its fixed sample of requests (scripts/demo.py).
 COPY scripts ./scripts
 COPY tests/fixtures/pedidos_amostra.json ./tests/fixtures/pedidos_amostra.json

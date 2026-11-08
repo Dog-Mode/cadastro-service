@@ -184,8 +184,10 @@ def decidir(
     def _d(saida: Saida, motivo: str, codigo: str | None = None) -> Decisao:
         return Decisao(saida, motivo, codigo=codigo, comparacoes=comparacoes, avisos=avisos)
 
-    if len(mesmos) == 1:
+    if len(mesmos) == 1 and busca_completa:
         return _d("JA_EXISTE", "um material ATIVO coincide em todos os atributos decisivos", mesmos[0].chave)
+    if len(mesmos) == 1:
+        return _d('POSSIVEL_DUPLICATA', 'busca incompleta: unicidade não comprovada')
     if len(mesmos) > 1:
         return _d("POSSIVEL_DUPLICATA", "mais de um material ATIVO coincide: possível duplicidade na base")
     if insuficientes:

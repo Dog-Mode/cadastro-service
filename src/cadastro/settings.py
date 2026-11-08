@@ -6,7 +6,9 @@ refuses to start without them and says which ones to configure.
 
 import logging
 
-from pydantic import SecretStr, ValidationError, field_validator
+from typing import Literal
+
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -37,6 +39,12 @@ class Settings(BaseSettings):
     busca_service_url: str = ""
     busca_timeout_s: float = 5.0
     enriquece_timeout_s: float = 30.0
+    cadastro_busca_backend: Literal['lsa', 'neural'] = 'lsa'
+    cadastro_busca_s3_vigente: str = ''
+    cadastro_busca_s3_novos: str = ''
+    cadastro_llm_model_enriquece: str = ''
+    cadastro_enriquece_fontes_path: str = ''
+    cadastro_enriquece_max_passos: int = Field(default=6, ge=1, le=8)
     allowlist_dominios_path: str = ""
     fora_do_pdm_limiar_n: int = 3
     cadastro_candidatos_extrair_max: int = 3

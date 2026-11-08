@@ -49,9 +49,9 @@ def create_app(
         if proprio:
             async with app.state.pool.connection() as conn:
                 await aplicar_migracoes(conn)
-        app.state.portas = portas or criar_portas(settings, app.state.pool)
         async with app.state.pool.connection() as conn:
             pdm = await carregar_pdm(conn)
+        app.state.portas = portas or criar_portas(settings, app.state.pool, pdm, app.state.llm)
         app.state.consulta_pdm = await asyncio.to_thread(ConsultaPdm, pdm, semantic_factory(
             settings.cadastro_pdm_semantic_model, settings.cadastro_pdm_semantic_revision,
             settings.cadastro_pdm_semantic_device, settings.cadastro_pdm_semantic_query_prompt))

@@ -16,9 +16,11 @@ Enriquece → Busca similares → Decide → Validação), keep the decision wit
 write materials only on an explicit request by the cadastrista. Also runs the saneamento trigger,
 which reuses the pipeline and produces proposals instead of writes. Owns the canonical normalization.
 
-Not here: the index, Busca exemplos, Busca similares and Enriquece belong to the `worker-service`
-(Yuri), consumed through the contracts in the parent `contracts/`; until it exists, a local stub with
-the same interface is used.
+Current user-approved scope (2026-11-08): the deleted worker's retrieval/enrichment capabilities run
+as separate internal modules here (`busca/`, `enriquecimento/`, Yuri), reusing Rag-Tools and the fixed
+PDM. Native ports replace the stubs when BUSCA_SERVICE_URL is empty. The optional HTTP adapter keeps
+the existing payloads compatible. Cadastro still owns decisions and approved writes; no new service
+or PDM upload/version-management flow is introduced. See [runbook](docs/busca-enriquecimento.md).
 
 Invariants: nothing is physically deleted (no `DELETE` route; what would be a delete is a status
 change); validation is deterministic code, never the LLM; the LLM suggests, rules and people decide.
@@ -49,6 +51,15 @@ CADASTRO_TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/postgres u
 From the parent repository, `docker compose up --build` starts it on the internal network only.
 
 ## Configuration
+
+Native retrieval uses `CADASTRO_BUSCA_BACKEND=lsa` (declared local baseline), or `neural` with the
+existing cached semantic model settings. Model failure means incomplete search. Optional read-only
+S3 inputs use `CADASTRO_BUSCA_S3_VIGENTE` and `CADASTRO_BUSCA_S3_NOVOS` plus the `s3` extra (container
+build argument `CADASTRO_S3_EXTRA=1`). Enrichment uses `CADASTRO_LLM_MODEL_ENRIQUECE`,
+`CADASTRO_ENRIQUECE_FONTES_PATH`, `CADASTRO_ENRIQUECE_MAX_PASSOS` and `ENRIQUECE_TIMEOUT_S`; all are
+documented in `.env.example` and the runbook. Empty model/policy never grants unverified external data.
+Catalog eligibility is independently checked against real-record source provenance, not request flags.
+Review examples require confirmed attribute evidence. Existing public API/OpenAPI stays unchanged.
 
 All variables are read by `src/cadastro/settings.py` and documented in `.env.example`. The service
 reads only its process environment (no dotenv loading). It refuses to start, naming the variables,
