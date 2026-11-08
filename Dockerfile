@@ -8,12 +8,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN pip install --no-cache-dir uv==0.11.29
 
+COPY --from=ragtools /pyproject.toml /Rag-Tools/pyproject.toml
+COPY --from=ragtools /src /Rag-Tools/src
+
 WORKDIR /app
 # Dependencies first so code changes do not invalidate the dependency layer.
 COPY pyproject.toml uv.lock .python-version AGENTS.md ./
-RUN uv sync --frozen --no-dev --no-install-project
+ARG PDM_SEMANTIC_EXTRA=""
+RUN uv sync --frozen --no-dev --no-install-project ${PDM_SEMANTIC_EXTRA:+--extra semantic}
 COPY src ./src
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev ${PDM_SEMANTIC_EXTRA:+--extra semantic}
 # Demo script and its fixed sample of requests (scripts/demo.py).
 COPY scripts ./scripts
 COPY tests/fixtures/pedidos_amostra.json ./tests/fixtures/pedidos_amostra.json

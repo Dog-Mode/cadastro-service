@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     cadastro_llm_model_extrai: str
     cadastro_llm_model_pergunta: str = ""
     cadastro_llm_timeout_s: float = 60.0
+    cadastro_pdm_semantic_model: str = ""
+    cadastro_pdm_semantic_revision: str = ""
+    cadastro_pdm_semantic_device: str = "cpu"
+    cadastro_pdm_semantic_query_prompt: str = ""
     busca_service_url: str = ""
     busca_timeout_s: float = 5.0
     enriquece_timeout_s: float = 30.0

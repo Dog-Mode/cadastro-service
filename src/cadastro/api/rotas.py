@@ -1,6 +1,7 @@
 """HTTP routes for requests, approved material operations and the machine-only outbox."""
 
 import logging
+import asyncio
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Request
@@ -165,3 +166,23 @@ async def eventos(request: Request, quem: Servico, status: Annotated[str, Query(
 async def confirmar_evento(evento_id: int, request: Request, quem: Servico) -> dict:
     """Acknowledge one event (idempotent)."""
     return await outros.confirmar_evento(_pool(request), evento_id)
+
+
+@router.get("/pdm")
+async def schema_pdm(request: Request, quem: Usuario) -> dict:
+    """Read the loaded authoritative schema after gateway identity validation."""
+    return request.app.state.consulta_pdm.schema
+
+
+@router.get("/pdm/classes")
+async def buscar_classes(request: Request, quem: Usuario,
+                         q: Annotated[str, Query(min_length=1, max_length=500)],
+                         limite: Annotated[int, Query(ge=1, le=20)] = 10) -> list[dict]:
+    """Retrieve class hypotheses without confirming identity or classification."""
+    from cadastro_rag.retrieval import BackendUnavailableError
+    from cadastro.api.erros import ErroApi
+    try:
+        return await asyncio.to_thread(request.app.state.consulta_pdm.buscar, q, limite)
+    except BackendUnavailableError as exc:
+        logger.warning("PDM semantic search unavailable: type=%s", type(exc).__name__)
+        raise ErroApi(503, "BUSCA_SEMANTICA_INDISPONIVEL", "A busca semântica está indisponível. Tente novamente.") from None
