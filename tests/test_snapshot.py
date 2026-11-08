@@ -141,3 +141,28 @@ async def test_s3_missing_key_is_unavailable():
         with pytest.raises(ErroApi) as failure:
             S3Snapshot('s3://test-bucket/state.zip', client).read()
         assert failure.value.status == 503
+
+
+async def test_cancellation_waits_for_write_before_releasing_connection(banco, monkeypatch):
+    import asyncio
+    import threading
+    started, release = threading.Event(), threading.Event()
+    write = banco.backend.write
+    def slow_write(*args):
+        started.set()
+        assert release.wait(5)
+        write(*args)
+    monkeypatch.setattr(banco.backend, 'write', slow_write)
+    async def save():
+        async with banco.connection() as conn:
+            await conn.execute("INSERT INTO pdm_unidade VALUES ('PC', 'piece')")
+    task = asyncio.create_task(save())
+    assert await asyncio.to_thread(started.wait, 5)
+    task.cancel()
+    await asyncio.sleep(0)
+    assert banco.lock.locked()
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    async with banco.connection() as conn:
+        assert (await (await conn.execute('SELECT count(*) AS n FROM pdm_unidade')).fetchone())['n'] == 1

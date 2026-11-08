@@ -24,6 +24,18 @@ _SCHEMA = files('cadastro.store').joinpath('schema.sql').read_text()
 _SCHEMA_HASH = hashlib.sha256(_SCHEMA.encode()).hexdigest()
 
 
+async def _offload(function, *args):
+    """Finish an in-flight operation before cancellation releases its connection."""
+    task = asyncio.create_task(asyncio.to_thread(function, *args))
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        try:
+            await task
+        finally:
+            raise
+
+
 def unavailable() -> ErroApi:
     return ErroApi(503, 'ARMAZENAMENTO_INDISPONIVEL', 'Armazenamento indisponível. Tente novamente.')
 
@@ -164,7 +176,7 @@ class LocalSnapshot:
             if len(data) > MAX_BYTES:
                 raise unavailable()
             return data, hashlib.sha256(data).hexdigest()
-        except FileNotFoundError:
+        except OSError:
             raise unavailable() from None
 
     def write(self, data: bytes, etag: str | None):
@@ -237,10 +249,10 @@ class Cursor:
         self.cursor = cursor
 
     async def fetchone(self):
-        return await asyncio.to_thread(self.cursor.fetchone)
+        return await _offload(self.cursor.fetchone)
 
     async def fetchall(self):
-        return await asyncio.to_thread(self.cursor.fetchall)
+        return await _offload(self.cursor.fetchall)
 
 
 class Connection:
@@ -250,7 +262,7 @@ class Connection:
         self.raw = raw
 
     async def execute(self, sql: str, params=()):
-        return Cursor(await asyncio.to_thread(self.raw.execute, sql, tuple(_param(v) for v in params)))
+        return Cursor(await _offload(self.raw.execute, sql, tuple(_param(v) for v in params)))
 
     @asynccontextmanager
     async def transaction(self):
@@ -270,22 +282,22 @@ class SnapshotStore:
         return cls(S3Snapshot(uri) if uri.startswith('s3://') else LocalSnapshot(uri))
 
     async def initialize(self, conn):
-        await asyncio.to_thread(self.backend.write, await asyncio.to_thread(encode, conn), None)
+        await _offload(self.backend.write, await _offload(encode, conn), None)
 
     @asynccontextmanager
     async def connection(self):
         async with self.lock:
-            data, etag = await asyncio.to_thread(self.backend.read)
-            raw = await asyncio.to_thread(decode, data)
+            data, etag = await _offload(self.backend.read)
+            raw = await _offload(decode, data)
             initial = raw.total_changes
             try:
                 yield Connection(raw)
                 if raw.total_changes != initial:
-                    await asyncio.to_thread(raw.commit)
-                    updated = await asyncio.to_thread(encode, raw)
-                    await asyncio.to_thread(self.backend.write, updated, etag)
+                    await _offload(raw.commit)
+                    updated = await _offload(encode, raw)
+                    await _offload(self.backend.write, updated, etag)
             finally:
-                await asyncio.to_thread(raw.close)
+                await _offload(raw.close)
 
     async def close(self):
         pass
