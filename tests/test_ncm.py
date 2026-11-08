@@ -5,7 +5,6 @@ import json
 import pytest
 
 from cadastro.importacao.ncm import ArquivoNcmInvalido, carregar, ler_arquivo
-from conftest import URL_TESTE
 
 _SISCOMEX = {
     "Data_Ultima_Atualizacao_NCM": "Vigente em 01/01/2026",
@@ -57,8 +56,8 @@ async def test_carga_upsert_e_v08(banco, tmp_path, settings):
         pool = banco
 
     assert await _ncm_vigente(_Ctx, "7318.15.00") is None  # empty table: not verified
-    assert carregar(_arquivo(tmp_path, _SISCOMEX), URL_TESTE) == 3
-    assert carregar(_arquivo(tmp_path, _SISCOMEX, "ncm_2026-12-01.json"), URL_TESTE) == 3  # upsert, no duplicates
+    assert await carregar(_arquivo(tmp_path, _SISCOMEX), banco) == 3
+    assert await carregar(_arquivo(tmp_path, _SISCOMEX, "ncm_2026-12-01.json"), banco) == 3  # upsert, no duplicates
     total = await linha(banco, "SELECT count(*) AS n, max(data_download) AS d FROM ncm_oficial")
     assert total["n"] == 3 and str(total["d"]) == "2026-12-01"
     assert await _ncm_vigente(_Ctx, "7318.16.00") is True

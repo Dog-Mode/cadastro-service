@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from psycopg import AsyncConnection
+from cadastro.store.snapshot import Connection as AsyncConnection
 
 from cadastro.api.erros import ErroApi
 from cadastro.store.eventos import SQL_INSERIR_EVENTO, parametros_evento
@@ -20,7 +20,7 @@ async def todos(conn: AsyncConnection, sql: str, params: tuple = ()) -> list[dic
 
 
 def jsonb(valor: Any) -> str:
-    """Serialize for a ``jsonb`` parameter."""
+    """Serialize structured evidence for a JSON column."""
     return json.dumps(valor, ensure_ascii=False, default=str)
 
 

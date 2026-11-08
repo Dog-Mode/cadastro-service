@@ -3,7 +3,7 @@
 import logging
 from dataclasses import dataclass
 
-from psycopg_pool import AsyncConnectionPool
+from cadastro.store.snapshot import SnapshotStore as AsyncConnectionPool
 
 from cadastro.portas.http import ClienteBuscaHttp
 from cadastro.portas.interfaces import PortaBusca, PortaEnriquecimento

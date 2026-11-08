@@ -5,8 +5,8 @@ import sqlite3
 import pytest
 
 from cadastro.importacao.etl import ImportacaoInvalida, importar
-from cadastro.store.db import aplicar_migracoes
-from conftest import URL_TESTE
+from cadastro.store.snapshot import SnapshotStore
+from cadastro.api.erros import ErroApi
 
 pytestmark = [pytest.mark.db, pytest.mark.asyncio(loop_scope="session")]
 
@@ -61,15 +61,11 @@ def _sqlite_etl(caminho) -> None:
     c.close()
 
 
-async def test_migracoes_idempotentes(banco):
-    async with banco.connection() as conn:
-        assert await aplicar_migracoes(conn) == []
-
-
 async def test_importa_carga_inicial(banco, tmp_path):
     caminho = tmp_path / "materiais.sqlite"
     _sqlite_etl(caminho)
-    assert importar(caminho, URL_TESTE) == 17
+    banco = SnapshotStore.from_uri(str(tmp_path / "seed.zip"))
+    assert await importar(caminho, banco) == 17
     async with banco.connection() as conn:
         async def um(sql):
             return (await (await conn.execute(sql)).fetchone())
@@ -91,16 +87,18 @@ async def test_importa_carga_inicial(banco, tmp_path):
 async def test_recusa_importar_duas_vezes(banco, tmp_path):
     caminho = tmp_path / "materiais.sqlite"
     _sqlite_etl(caminho)
-    importar(caminho, URL_TESTE)
-    with pytest.raises(ImportacaoInvalida, match="já foi importada"):
-        importar(caminho, URL_TESTE)
+    banco = SnapshotStore.from_uri(str(tmp_path / "seed.zip"))
+    await importar(caminho, banco)
+    with pytest.raises(ErroApi) as error:
+        await importar(caminho, banco)
+    assert error.value.status == 409
 
 
 async def test_recusa_arquivo_que_nao_e_do_etl(banco, tmp_path):
     caminho = tmp_path / "outro.sqlite"
     sqlite3.connect(caminho).close()
     with pytest.raises(ImportacaoInvalida):
-        importar(caminho, URL_TESTE)
+        await importar(caminho, banco)
 
 
 async def test_carrega_pdm_do_banco(banco, tmp_path):
@@ -108,7 +106,8 @@ async def test_carrega_pdm_do_banco(banco, tmp_path):
 
     caminho = tmp_path / "materiais.sqlite"
     _sqlite_etl(caminho)
-    importar(caminho, URL_TESTE)
+    banco = SnapshotStore.from_uri(str(tmp_path / "seed.zip"))
+    await importar(caminho, banco)
     async with banco.connection() as conn:
         pdm = await carregar_pdm(conn)
     classe = pdm.classe("PDM001")

@@ -8,7 +8,7 @@ finds nothing: external sources are the worker-service's job.
 import logging
 import re
 
-from psycopg_pool import AsyncConnectionPool
+from cadastro.store.snapshot import SnapshotStore as AsyncConnectionPool
 
 from cadastro.normaliza.classe import search_text
 from cadastro.normaliza.texto import normalize_text
@@ -81,12 +81,12 @@ class StubBusca:
 
     async def _materiais(self, conn, req: RequisicaoBusca, consulta: set[str], ref: str | None) -> list[CandidatoBusca]:
         spec = req.especificacao
-        filtros, params = ["status = ANY(%s)", "NOT (codigo = ANY(%s))"], [req.status_material, req.excluir_chaves]
+        filtros, params = ["status IN (SELECT value FROM json_each(?))", "NOT (codigo IN (SELECT value FROM json_each(?)))"], [req.status_material, req.excluir_chaves]
         if spec.id_pdm:
-            filtros.append("(id_pdm = %s OR referencia_fabricante = %s)")
+            filtros.append("(id_pdm = ? OR referencia_fabricante = ?)")
             params += [spec.id_pdm, ref]
         elif spec.familia_fora_pdm:
-            filtros.append("texto_busca LIKE %s")
+            filtros.append("texto_busca LIKE ?")
             params.append(f"{spec.familia_fora_pdm}%")
         else:
             return []
@@ -115,7 +115,7 @@ class StubBusca:
         spec = req.especificacao
         cur = await conn.execute(
             "SELECT id, texto_original FROM pedido WHERE caminho = 'FORA_DO_PDM' "
-            "AND status = 'NA_FILA_CADASTRISTA' AND id <> %s AND NOT (id = ANY(%s))",
+            "AND status = 'NA_FILA_CADASTRISTA' AND id <> ? AND NOT (id IN (SELECT value FROM json_each(?)))",
             (spec.pedido_id, req.excluir_chaves),
         )
         saida = []
@@ -136,8 +136,8 @@ class StubBusca:
         try:
             async with self._pool.connection() as conn:
                 cur = await conn.execute(
-                    "SELECT codigo, descricao_longa FROM material WHERE id_pdm = %s AND status = 'ATIVO' "
-                    "AND NOT (codigo = ANY(%s)) AND descricao_longa IS NOT NULL ORDER BY codigo LIMIT %s",
+                    "SELECT codigo, descricao_longa FROM material WHERE id_pdm = ? AND status = 'ATIVO' "
+                    "AND NOT (codigo IN (SELECT value FROM json_each(?))) AND descricao_longa IS NOT NULL ORDER BY codigo LIMIT ?",
                     (req.id_pdm, req.excluir_chaves, req.limite),
                 )
                 return [Exemplo(codigo=r["codigo"], descricao_padrao=r["descricao_longa"]) for r in await cur.fetchall()]

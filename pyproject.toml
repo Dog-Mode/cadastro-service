@@ -10,8 +10,6 @@ dependencies = [
     "fastapi>=0.162.0",
     "httpx>=0.28.1",
     "boto3>=1.40,<2",
-    "psycopg-pool>=3.3.3",
-    "psycopg[binary]>=3.3.8",
     "pydantic>=2.14.3",
     "pydantic-settings>=2.16.2",
     "pyyaml>=6.0.3",
@@ -36,7 +34,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 markers = [
-    "db: needs PostgreSQL (CADASTRO_TEST_DATABASE_URL)",
+    "db: exercises durable CSV snapshot storage (no database server)",
     "llm_real: calls the real Anthropic API; skipped without ANTHROPIC_API_KEY",
 ]
 

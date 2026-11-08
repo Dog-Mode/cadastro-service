@@ -118,13 +118,13 @@ async def _popular(pool):
         for codigo, desc, id_pdm, ref, status in _MATERIAIS:
             await conn.execute(
                 "INSERT INTO material (codigo, descricao_longa, texto_busca, id_pdm, referencia_fabricante, "
-                "status, origem) VALUES (%s, %s, %s, %s, %s, %s, 'BASE_LEGADA')",
+                "status, origem) VALUES (?, ?, ?, ?, ?, ?, 'BASE_LEGADA')",
                 (codigo, desc, desc, id_pdm, ref, status),
             )
         for pid, texto in (("P1", "notebook 16gb ram para o técnico"), ("P2", "cadeira giratória")):
             await conn.execute(
                 "INSERT INTO pedido (id, origem, canal, texto_original, status, caminho) "
-                "VALUES (%s, 'API', 'PORTAL', %s, 'NA_FILA_CADASTRISTA', 'FORA_DO_PDM')",
+                "VALUES (?, 'API', 'PORTAL', ?, 'NA_FILA_CADASTRISTA', 'FORA_DO_PDM')",
                 (pid, texto),
             )
 

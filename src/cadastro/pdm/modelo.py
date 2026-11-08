@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from psycopg import AsyncConnection
+from cadastro.store.snapshot import Connection as AsyncConnection
 
 logger = logging.getLogger(__name__)
 

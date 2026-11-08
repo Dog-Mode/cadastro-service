@@ -22,7 +22,9 @@ RUN uv sync --frozen --no-dev ${PDM_SEMANTIC_EXTRA:+--extra semantic}
 COPY scripts ./scripts
 COPY tests/fixtures/pedidos_amostra.json ./tests/fixtures/pedidos_amostra.json
 
-RUN useradd --create-home --uid 10001 app
+RUN useradd --create-home --uid 10001 app \
+    && mkdir -p /app/runs \
+    && chown app:app /app/runs
 USER app
 
 EXPOSE 8000

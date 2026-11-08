@@ -115,7 +115,7 @@ async def test_post_material_cria_valida_e_bloqueia_duplicado(api):
     assert r.json()["descricao_padrao"].startswith("VALVULA ESFERA; DIAMETRO NOMINAL: 2POL")
     m = (await api.get(f"/v1/materiais/{codigo}", headers=_user())).json()
     assert m["status"] == "ATIVO" and all(e["aprovador"] == "camila" for e in m["evidencias"])
-    ev = await linha(api.ctx.pool, "SELECT tipo FROM outbox_evento WHERE chave = %s", (codigo,))
+    ev = await linha(api.ctx.pool, "SELECT tipo FROM outbox_evento WHERE chave = ?", (codigo,))
     assert ev["tipo"] == "material.criado"
     assert (await api.get(f"/v1/pedidos/{pid}", headers=_user())).json()["codigo_material"] == codigo
     # same identity again: the pipeline now finds it (JA_EXISTE); forcing a write is refused by V-14
@@ -154,7 +154,7 @@ async def test_post_material_correcao_com_fonte(api):
              "atributos": [{"atributo": "PASSAGEM", "valor": "REDUZIDA", "fonte_documento": "e-mail do solicitante 06/11"}]}
     r = await api.post("/v1/materiais", json=corpo, headers=_cad())
     assert r.status_code == 201
-    ev = await linha(api.ctx.pool, "SELECT fonte_tipo, fonte_documento FROM evidencia WHERE chave = %s AND atributo = 'PASSAGEM'",
+    ev = await linha(api.ctx.pool, "SELECT fonte_tipo, fonte_documento FROM evidencia WHERE chave = ? AND atributo = 'PASSAGEM'",
                      (r.json()["codigo"],))
     assert (ev["fonte_tipo"], ev["fonte_documento"]) == ("CADASTRISTA", "e-mail do solicitante 06/11")
 
@@ -170,7 +170,7 @@ async def test_item_fora_do_pdm_cadastrado_com_padrao_minimo(api):
     assert r.status_code == 201 and r.json()["descricao_padrao"] == "NOTEBOOK 16GB RAM"
     m = (await api.get(f"/v1/materiais/{r.json()['codigo']}", headers=_cad())).json()
     assert m["pdm_pendente"] is True
-    tipos = [e["tipo"] for e in await linhas(api.ctx.pool, "SELECT tipo FROM outbox_evento WHERE chave = %s ORDER BY evento_id", (pid,))]
+    tipos = [e["tipo"] for e in await linhas(api.ctx.pool, "SELECT tipo FROM outbox_evento WHERE chave = ? ORDER BY evento_id", (pid,))]
     assert tipos == ["pedido.aberto", "pedido.encerrado"]
 
 
@@ -194,16 +194,16 @@ async def test_cancelar(api):
     r = await api.post(f"/v1/pedidos/{pid}/cancelar", json={"motivo": "não preciso mais"}, headers=_user("outro"))
     assert r.json()["status"] == "CANCELADO"
     assert (await api.post(f"/v1/pedidos/{pid}/cancelar", json={"motivo": "x"}, headers=_user())).status_code == 409
-    assert (await linha(api.ctx.pool, "SELECT count(*) AS n FROM pedido WHERE id = %s", (pid,)))["n"] == 1
-    assert (await linha(api.ctx.pool, "SELECT responsavel FROM decisao WHERE pedido_id = %s AND saida = 'CANCELADO'", (pid,)))["responsavel"] == "outro"
+    assert (await linha(api.ctx.pool, "SELECT count(*) AS n FROM pedido WHERE id = ?", (pid,)))["n"] == 1
+    assert (await linha(api.ctx.pool, "SELECT responsavel FROM decisao WHERE pedido_id = ? AND saida = 'CANCELADO'", (pid,)))["responsavel"] == "outro"
 
 
 async def _proposta(pool, tipo, alvo, dados, exige_fiscal=False):
     from cadastro.servicos.comum import jsonb
     async with pool.connection() as conn:
         return (await (await conn.execute(
-            "INSERT INTO proposta (tipo, origem, alvo, dados, status, exige_fiscal) VALUES (%s, 'SANEAMENTO', %s, %s::jsonb, "
-            "'SUGERIDA', %s) RETURNING id", (tipo, alvo, jsonb(dados), exige_fiscal))).fetchone())["id"]
+            "INSERT INTO proposta (tipo, origem, alvo, dados, status, exige_fiscal) VALUES (?, 'SANEAMENTO', ?, ?, "
+            "'SUGERIDA', ?) RETURNING id", (tipo, alvo, jsonb(dados), exige_fiscal))).fetchone())["id"]
 
 
 async def test_bloqueio_de_duplicata_por_put(api):
@@ -302,3 +302,10 @@ async def test_entrada_invalida_nao_vaza_detalhe_interno(api):
     r = await api.post("/v1/pedidos", json={"canal": "FAX", "texto": ""}, headers=_user())
     assert r.status_code == 422 and r.json()["erro"]["codigo"] == "ENTRADA_INVALIDA"
     assert "Traceback" not in r.text
+
+
+async def test_idempotency_key_is_scoped_to_authenticated_user(api):
+    first = await _pedido(api, "licença de software", chave="shared", usuario="user-a")
+    second = await _pedido(api, "licença de software", chave="shared", usuario="user-b")
+    assert first != second
+    assert await _pedido(api, "licença de software", chave="shared", usuario="user-a") == first
