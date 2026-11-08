@@ -15,22 +15,22 @@ async def popular_pdm(pool) -> Pdm:
     async with pool.connection() as conn, conn.transaction():
         for c in d["classes"]:
             await conn.execute(
-                "INSERT INTO pdm_classe VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                "INSERT INTO pdm_classe VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (c["id_pdm"], c["substantivo"], c["qualificador"], c["grupo_mercadoria"], c["unidade_padrao"],
                  c["ncm"], c["criterio_identidade"]),
             )
         for a in d["atributos"]:
             await conn.execute(
-                "INSERT INTO pdm_atributo VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                "INSERT INTO pdm_atributo VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (a["id_pdm"], a["ordem"], a["atributo"], a["obrigatorio"], a["quando_se_aplica"], a["formato"],
                  a["valores_permitidos"]),
             )
         for n in d["ncm"]:
-            await conn.execute("INSERT INTO pdm_ncm (id_pdm, ncm, regra) VALUES (%s, %s, %s)", (n["id_pdm"], n["ncm"], n["regra"]))
+            await conn.execute("INSERT INTO pdm_ncm (id_pdm, ncm, regra) VALUES (?, ?, ?)", (n["id_pdm"], n["ncm"], n["regra"]))
         for u in d["unidades"]:
-            await conn.execute("INSERT INTO pdm_unidade VALUES (%s, %s)", (u, u))
+            await conn.execute("INSERT INTO pdm_unidade VALUES (?, ?)", (u, u))
         for s in d["substantivos"]:
-            await conn.execute("INSERT INTO pdm_substantivo VALUES (%s, %s) ON CONFLICT DO NOTHING",
+            await conn.execute("INSERT INTO pdm_substantivo VALUES (?, ?) ON CONFLICT DO NOTHING",
                                (s["id_pdm"], s["substantivo_qualificador"]))
     return pdm_amostra()
 
@@ -43,13 +43,13 @@ async def inserir_material(pool, codigo: str, descricao: str, id_pdm: str | None
         await conn.execute(
             "INSERT INTO material (codigo, descricao_longa, descricao_longa_original, texto_busca, id_pdm, status, "
             "origem, referencia_fabricante, fabricante, unidade, ncm) "
-            "VALUES (%s, %s, %s, %s, %s, %s, 'BASE_LEGADA', %s, %s, %s, %s)",
+            "VALUES (?, ?, ?, ?, ?, ?, 'BASE_LEGADA', ?, ?, ?, ?)",
             (codigo, descricao, descricao, descricao, id_pdm, status, referencia, fabricante, unidade, ncm),
         )
         for nome, valor in (atributos or {}).items():
             await conn.execute(
                 "INSERT INTO material_atributo (codigo, atributo, valor_original, valor_normalizado, estado, modo) "
-                "VALUES (%s, %s, %s, %s, 'confirmado', 'extraido')",
+                "VALUES (?, ?, ?, ?, 'confirmado', 'extraido')",
                 (codigo, nome, valor, valor),
             )
 
@@ -60,7 +60,7 @@ async def inserir_pedido(pool, pid: str, texto: str, status: str = "RECEBIDO", s
     async with pool.connection() as conn:
         await conn.execute(
             "INSERT INTO pedido (id, origem, canal, texto_original, anexo_conteudo, solicitante_id, status) "
-            "VALUES (%s, 'API', 'PORTAL', %s, %s, %s, %s)",
+            "VALUES (?, 'API', 'PORTAL', ?, ?, ?, ?)",
             (pid, texto, anexo, solicitante, status),
         )
 

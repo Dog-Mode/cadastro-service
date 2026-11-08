@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from psycopg_pool import AsyncConnectionPool
+from cadastro.store.snapshot import SnapshotStore as AsyncConnectionPool
 
 from cadastro.api import rotas, saude
 from cadastro.api.erros import registrar_handlers
@@ -18,7 +18,7 @@ from cadastro.pdm.modelo import carregar_pdm
 from cadastro.pdm.consulta import ConsultaPdm, semantic_factory
 from cadastro.portas import Portas, criar_portas
 from cadastro.settings import Settings
-from cadastro.store.db import aplicar_migracoes, criar_pool
+from cadastro.store.snapshot import SnapshotStore
 from cadastro.validacao.allowlist import carregar_allowlist
 
 logger = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ def create_app(
 
     Args:
         settings: Validated settings; tests pass their own instead of reading the environment.
-        pool: Ready pool (tests); when omitted the app opens one at startup and applies migrations.
+        pool: Ready pool (tests); when omitted the app loads the configured durable snapshot.
         portas: Search/enrichment ports (tests); when omitted, built from the settings.
         llm: LLM client (tests use the fake); when omitted, the Anthropic client.
 
@@ -45,10 +45,7 @@ def create_app(
     @asynccontextmanager
     async def _ciclo(app: FastAPI) -> AsyncIterator[None]:
         proprio = pool is None
-        app.state.pool = pool or await criar_pool(settings.cadastro_database_url.get_secret_value())
-        if proprio:
-            async with app.state.pool.connection() as conn:
-                await aplicar_migracoes(conn)
+        app.state.pool = pool or SnapshotStore.from_uri(settings.cadastro_storage_uri)
         app.state.portas = portas or criar_portas(settings, app.state.pool)
         async with app.state.pool.connection() as conn:
             pdm = await carregar_pdm(conn)

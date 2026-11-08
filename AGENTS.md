@@ -16,48 +16,44 @@ Enriquece → Busca similares → Decide → Validação), keep the decision wit
 write materials only on an explicit request by the cadastrista. Also runs the saneamento trigger,
 which reuses the pipeline and produces proposals instead of writes. Owns the canonical normalization.
 
-Not here: the index, Busca exemplos, Busca similares and Enriquece belong to the `worker-service`
-(Yuri), consumed through the contracts in the parent `contracts/`; until it exists, a local stub with
-the same interface is used.
+The worker-service repository was retired. Material retrieval currently uses the local exact/keyword
+implementation; external enrichment returns no findings. A future provider must follow parent contracts.
+Rag-Tools supplies PDM class retrieval; it is not a deployed replacement for all former worker contracts.
 
 Invariants: nothing is physically deleted (no `DELETE` route; what would be a delete is a status
 change); validation is deterministic code, never the LLM; the LLM suggests, rules and people decide.
 
 ## Stack
 
-Python 3.11 · uv · FastAPI · Pydantic v2 · PostgreSQL (schema `cadastro`) · pytest.
+Python 3.11 · uv · FastAPI · Pydantic v2 · versioned S3 CSV snapshots; SQLite query projection in memory only · pytest.
 
 ## Commands
 
 ```bash
 uv sync                                   # install
-uv run pytest -q                          # tests (no real key needed; `db` tests skip without a DB)
-uv run cadastro-service                   # run; needs the variables in .env.example in the environment
+uv run pytest -q                          # tests (no real key or database server needed)
+uv run cadastro-service                   # run; needs .env.example variables and a pre-seeded snapshot
 uv run cadastro-importar --sqlite <etl/data/processed/materiais.sqlite>   # one-off seed import
 uv run cadastro-carregar-ncm --arquivo dados/ncm/ncm_AAAA-MM-DD.json    # official NCM table (see dados/ncm/README.md)
 docker build -t dogmode-cadastro .        # container
 ```
 
-Database tests (marker `db`) need a disposable PostgreSQL; the `cadastro` schema is dropped and
-recreated:
-
-```bash
-docker run -d --name cadastro-testdb -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 pgvector/pgvector:0.8.0-pg17
-CADASTRO_TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/postgres uv run pytest -q
-```
-
-From the parent repository, `docker compose up --build` starts it on the internal network only.
+Tests marked `db` run against isolated local CSV snapshots. Local persistence uses atomic file replacement;
+AWS uses conditional S3 writes. No PostgreSQL or persistent SQLite database is needed.
+Build with the Rag-Tools context: `docker build --build-context ragtools=../Rag-Tools -t dogmode-cadastro .`.
 
 ## Configuration
 
-All variables are read by `src/cadastro/settings.py` and documented in `.env.example`. The service
-reads only its process environment (no dotenv loading). It refuses to start, naming the variables,
-when `ANTHROPIC_API_KEY`, `INTERNAL_SERVICE_TOKEN` or `CADASTRO_DATABASE_URL` is missing or empty.
-Migrations (`src/cadastro/store/migracoes/*.sql`) are applied at startup under an advisory lock.
+Variables are read by `src/cadastro/settings.py` from the process environment only. `ANTHROPIC_API_KEY`,
+`INTERNAL_SERVICE_TOKEN` and the per-stage model settings remain required. `CADASTRO_STORAGE_URI` selects
+an existing local snapshot (default `runs/cadastro/state.zip`) or `s3://bucket/arquivos_sanitizados/cadastro/state.zip`.
+Startup fails closed if the snapshot is missing/corrupt/unreadable. `cadastro-importar` initializes it once
+from the ETL seed; repeated initialization never replaces data. AWS uses the standard task-role credentials.
+Format, limits, conflict handling and recovery: [S3 storage](docs/s3-storage.md).
 
 ## Demo
 
-With the stack running (parent `docker compose up --build`, seed imported) and the worker on:
+With the stack running (parent `docker compose up --build`, seed imported) and the request-processing loop enabled:
 
 ```bash
 docker compose exec cadastro /app/.venv/bin/python scripts/demo.py     # inside the Compose network
@@ -113,11 +109,16 @@ Miqueias and Yuri); the worker-service client follows the proposed v1 schemas.
 
 ## Data
 
-Owns the PostgreSQL schema `cadastro` (role `cadastro_app`); never reads the `busca` schema or the ETL
-SQLite at runtime. `cadastro-importar` copies the ETL seed once (PDM, materials, seed requests,
-transformations, flags), turns the legacy "USAR COD" substitute into `codigo_ativo` when that code is
-active, marks the last 15 base records as `registro_real`, and writes one `material.criado` outbox
-event per material. Nothing is ever deleted: master data changes status.
+Owns the CSV snapshot containing PDM, materials, requests, approvals, per-attribute evidence and outbox.
+A ZIP is the atomic commit unit: either every affected table is published or none is. Each transaction
+reads the current snapshot and writes conditionally against its ETag. A stale writer returns 409;
+validation and persistence failures never report a successful write. SQLite exists only in memory to
+query the tables and enforce constraints. It is never persisted or uploaded.
+
+`cadastro-importar` reads the ETL SQLite only during initial import, preserves original values, turns the
+legacy substitute into `codigo_ativo` only when active, marks the last 15 seed materials as real and emits
+one outbox event per material. Original workbooks and the ETL seed remain untouched. Nothing is physically
+deleted by the API. Idempotency keys are scoped to the authenticated user.
 
 ## PDM read API
 Authenticated User reads `GET /v1/pdm` and `GET /v1/pdm/classes?q=...&limite=10` use the loaded service PDM, not a synthetic dataset. Class search uses Rag-Tools BM25 without neural loading. Scores are relevance only. The local package source is `../Rag-Tools`; container builds require `docker build --build-context ragtools=../Rag-Tools -t dogmode-cadastro .`. Compose provides that named context. Only source/metadata enter the library context; no `.env`, artifacts or datasets. Global PDM rules and original workbook row locations are unavailable in this projection (`regras=[]`, `fonte.linha=0`).
@@ -127,3 +128,7 @@ Class-search policy `class-name-prefix-v1`: alphabetic name prefixes of at least
 Policy update `class-name-prefix-v2` (user request): only noun/qualifier are indexed, alphabetic prefixes start at two letters, and every relevant lexical term must match a name. Full PDM ids use a separate exact lookup. With a configured cached local model, empty lexical results invoke semantic retrieval of those same name documents. No attributes, units, NCM, materials or umbrella lists enter this index. Optional `semantic` installation and `CADASTRO_PDM_SEMANTIC_MODEL`/`REVISION`/`DEVICE` configure it; absent configuration explicitly leaves lexical-only operation. Weights are local-only and no LSA substitution occurs on failure. Backend failure answers 503. The local preview model is configurable, not a declared model winner. Unit doubles test routing only; the local neural diagnostic is separate.
 
 Compose forwards the PDM semantic settings. Set PDM_SEMANTIC_EXTRA=1 when building a neural-enabled image; default builds stay lexical-only. Model weights must be cached separately; no model download occurs during a request. The real local preview currently uses Qwen0.6B with its configured query instruction, decoded to an actual newline and applied once. Short title-only semantic diagnostics are exploratory and are not comparable to the historical full-document benchmark.
+
+## Shared S3 integration
+
+`CADASTRO_VIGENTE_URI` reads the approved, hashed current-base manifest; the owner applies its canonical descriptions and absorbed-code map while preserving originals and recording the approval in outbox history. New material creation synchronizes first. `CADASTRO_PUBLICACAO_PREFIXO` publishes the approved registration from the durable outbox with create-only writes; exact retries are idempotent. Legacy seed events are excluded. Rag-Tools BM25/LSA/RRF ranks owned material records and extraction examples; scores do not establish identity. LSA is the local baseline, not a pretrained neural model. External enrichment remains explicitly unavailable when no provider is configured.

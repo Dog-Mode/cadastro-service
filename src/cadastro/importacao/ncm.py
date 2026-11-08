@@ -9,7 +9,7 @@ The download date comes from the file name (``ncm_AAAA-MM-DD.json``). Loading is
 code: rows are never deleted, so a later file only updates descriptions and validity.
 
 Usage: ``uv run cadastro-carregar-ncm --arquivo dados/ncm/ncm_AAAA-MM-DD.json`` with
-``CADASTRO_DATABASE_URL`` set.
+``CADASTRO_STORAGE_URI`` set.
 """
 
 import argparse
@@ -21,9 +21,9 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-import psycopg
+import asyncio
 
-from cadastro.store.db import SCHEMA
+from cadastro.store.snapshot import SnapshotStore
 
 logger = logging.getLogger(__name__)
 
@@ -86,27 +86,20 @@ def ler_arquivo(caminho: Path) -> tuple[list[tuple[str, str | None, date | None,
     return linhas, baixado_em
 
 
-def carregar(caminho: Path, conninfo: str) -> int:
-    """Upsert the official NCM table.
-
-    Args:
-        caminho: Siscomex JSON file.
-        conninfo: PostgreSQL URL.
-
-    Returns:
-        Number of 8-digit codes loaded.
-    """
+async def carregar(caminho: Path, store: SnapshotStore) -> int:
+    """Upsert official NCM rows in one conditional snapshot publication."""
     linhas, baixado_em = ler_arquivo(caminho)
-    with psycopg.connect(conninfo, options=f"-c search_path={SCHEMA}") as conn, conn.cursor() as cur:
-        cur.executemany(
-            "INSERT INTO ncm_oficial (codigo, descricao, inicio_vigencia, fim_vigencia, arquivo_origem, data_download) "
-            "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (codigo) DO UPDATE SET descricao = EXCLUDED.descricao, "
-            "inicio_vigencia = EXCLUDED.inicio_vigencia, fim_vigencia = EXCLUDED.fim_vigencia, "
-            "arquivo_origem = EXCLUDED.arquivo_origem, data_download = EXCLUDED.data_download, carregado_em = now()",
-            [(*linha, caminho.name, baixado_em) for linha in linhas],
-        )
-        conn.commit()
-    logger.info("Loaded %d NCM codes from %s (downloaded %s)", len(linhas), caminho.name, baixado_em)
+    async with store.connection() as conn:
+        for linha in linhas:
+            await conn.execute(
+                "INSERT INTO ncm_oficial (codigo, descricao, inicio_vigencia, fim_vigencia, arquivo_origem, data_download) "
+                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (codigo) DO UPDATE SET descricao = EXCLUDED.descricao, "
+                "inicio_vigencia = EXCLUDED.inicio_vigencia, fim_vigencia = EXCLUDED.fim_vigencia, "
+                "arquivo_origem = EXCLUDED.arquivo_origem, data_download = EXCLUDED.data_download, "
+                "carregado_em = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')",
+                (*linha, caminho.name, baixado_em),
+            )
+    logger.info("Loaded %d NCM codes from %s", len(linhas), caminho.name)
     return len(linhas)
 
 
@@ -116,12 +109,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Carrega a tabela NCM oficial (Portal Único Siscomex).")
     parser.add_argument("--arquivo", type=Path, required=True, help="dados/ncm/ncm_AAAA-MM-DD.json")
     args = parser.parse_args()
-    url = os.environ.get("CADASTRO_DATABASE_URL", "").strip()
+    url = os.environ.get("CADASTRO_STORAGE_URI", "").strip()
     if not url:
-        logger.critical("Configure CADASTRO_DATABASE_URL (veja .env.example)")
+        logger.critical("Configure CADASTRO_STORAGE_URI (veja .env.example)")
         sys.exit(1)
     try:
-        carregar(args.arquivo, url)
+        asyncio.run(carregar(args.arquivo, SnapshotStore.from_uri(url)))
     except ArquivoNcmInvalido as e:
         logger.critical("Arquivo NCM inválido: %s", e)
         sys.exit(1)

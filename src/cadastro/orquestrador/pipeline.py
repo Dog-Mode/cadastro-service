@@ -15,8 +15,8 @@ import time
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from psycopg import AsyncConnection
-from psycopg_pool import AsyncConnectionPool
+from cadastro.store.snapshot import Connection as AsyncConnection
+from cadastro.store.snapshot import SnapshotStore as AsyncConnectionPool
 
 from cadastro.dominio.especificacao import Especificacao, Evidencia
 from cadastro.etapas.classifica import FORA_DO_PDM, SERVICO, ResultadoClassificacao, classificar
@@ -91,12 +91,12 @@ async def _registrar_etapa(
 ) -> None:
     async with ctx.pool.connection() as conn:
         tentativa = (await _um(
-            conn, "SELECT count(*) AS n FROM execucao_etapa WHERE pedido_id = %s AND rodada = %s AND etapa = %s",
+            conn, "SELECT count(*) AS n FROM execucao_etapa WHERE pedido_id = ? AND rodada = ? AND etapa = ?",
             (pedido_id, rodada, etapa),
         ))["n"] + 1
         await conn.execute(
             "INSERT INTO execucao_etapa (pedido_id, rodada, etapa, tentativa, status, saida, erro_codigo, "
-            "duracao_ms, traceparent) VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s)",
+            "duracao_ms, traceparent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (pedido_id, rodada, etapa, tentativa, status,
              json.dumps(saida, ensure_ascii=False, default=str) if saida is not None else None,
              erro, int((time.monotonic() - inicio) * 1000), traceparent),
@@ -108,7 +108,7 @@ async def _saida_anterior(ctx: Contexto, pedido_id: str, rodada: int, etapa: str
     async with ctx.pool.connection() as conn:
         linha = await _um(
             conn,
-            "SELECT saida FROM execucao_etapa WHERE pedido_id = %s AND rodada = %s AND etapa = %s "
+            "SELECT saida FROM execucao_etapa WHERE pedido_id = ? AND rodada = ? AND etapa = ? "
             "AND status = 'OK' ORDER BY id DESC LIMIT 1",
             (pedido_id, rodada, etapa),
         )
@@ -122,15 +122,15 @@ async def _encerrar(
 ) -> str:
     async with ctx.pool.connection() as conn, conn.transaction():
         await conn.execute(
-            "UPDATE pedido SET status = %s, fila = %s, caminho = COALESCE(%s, caminho), id_pdm = %s, "
-            "saida = %s, codigo_material = %s, item_fora_pdm_id = COALESCE(%s, item_fora_pdm_id), "
-            "bloqueado_ate = NULL, versao = versao + 1, atualizado_em = now() WHERE id = %s",
+            "UPDATE pedido SET status = ?, fila = ?, caminho = COALESCE(?, caminho), id_pdm = ?, "
+            "saida = ?, codigo_material = ?, item_fora_pdm_id = COALESCE(?, item_fora_pdm_id), "
+            "bloqueado_ate = NULL, versao = versao + 1, atualizado_em = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now') WHERE id = ?",
             (status, fila, caminho, id_pdm, saida, codigo, item_fora_pdm_id, pedido["id"]),
         )
         if decisao is not None:
             await conn.execute(
                 "INSERT INTO decisao (pedido_id, rodada, saida, especificacao, comparacoes, validacao, pergunta, "
-                "responsavel) VALUES (%s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s, 'sistema')",
+                "responsavel) VALUES (?, ?, ?, ?, ?, ?, ?, 'sistema')",
                 (pedido["id"], pedido["rodada"], decisao["saida"],
                  json.dumps(decisao.get("especificacao"), ensure_ascii=False, default=str),
                  json.dumps(decisao.get("comparacoes"), ensure_ascii=False, default=str),
@@ -154,7 +154,7 @@ def _texto_com_respostas(pedido: dict, respostas: list[dict]) -> str:
 async def _produto_do_anexo(ctx: Contexto, pedido_id: str) -> str | None:
     async with ctx.pool.connection() as conn:
         linha = await _um(
-            conn, "SELECT valor_original FROM pedido_anexo_campo WHERE pedido_id = %s AND chave = 'PRODUTO' LIMIT 1",
+            conn, "SELECT valor_original FROM pedido_anexo_campo WHERE pedido_id = ? AND chave = 'PRODUTO' LIMIT 1",
             (pedido_id,),
         )
     return linha["valor_original"] if linha else None
@@ -176,7 +176,7 @@ async def _classificar(ctx: Contexto, pedido: dict, texto: str, tp: str | None) 
     async with ctx.pool.connection() as conn:
         await conn.execute(
             "INSERT INTO classificacao (entidade, chave, resultado, camada, regra, candidatos, modelo) "
-            "VALUES ('PEDIDO', %s, %s, %s, %s, %s, %s)",
+            "VALUES ('PEDIDO', ?, ?, ?, ?, ?, ?)",
             (pedido["id"], r.resultado, r.camada, r.regra, r.candidatos, r.modelo),
         )
     return r
@@ -238,10 +238,10 @@ async def _candidatos(ctx: Contexto, spec: Especificacao, classe: ClassePdm, res
     async with ctx.pool.connection() as conn:
         materiais = await (await conn.execute(
             "SELECT codigo, id_pdm, status, fabricante, referencia_fabricante, descricao_longa_original, "
-            "descricao_longa FROM material WHERE codigo = ANY(%s)", (chaves,),
+            "descricao_longa FROM material WHERE codigo IN (SELECT value FROM json_each(?))", (chaves,),
         )).fetchall()
         attrs = await (await conn.execute(
-            "SELECT codigo, atributo, valor_normalizado, estado FROM material_atributo WHERE codigo = ANY(%s)", (chaves,),
+            "SELECT codigo, atributo, valor_normalizado, estado FROM material_atributo WHERE codigo IN (SELECT value FROM json_each(?))", (chaves,),
         )).fetchall()
     por_codigo: dict[str, dict[str, ValorCandidato]] = {}
     for a in attrs:
@@ -276,13 +276,13 @@ async def _atributos_do_legado(ctx: Contexto, material: dict, classe: ClassePdm)
         for a in spec.atributos:
             await conn.execute(
                 "INSERT INTO material_atributo (codigo, atributo, valor_original, valor_normalizado, estado, modo) "
-                "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
+                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
                 (material["codigo"], a.atributo, a.valor_original, a.valor_normalizado, a.estado, a.modo),
             )
             for e in a.evidencias:
                 await conn.execute(
                     "INSERT INTO evidencia (entidade, chave, atributo, valor, valor_original, fonte_tipo, "
-                    "fonte_documento, metodo, status) VALUES ('MATERIAL', %s, %s, %s, %s, %s, %s, %s, 'PROPOSTO')",
+                    "fonte_documento, metodo, status) VALUES ('MATERIAL', ?, ?, ?, ?, ?, ?, ?, 'PROPOSTO')",
                     (material["codigo"], a.atributo, a.valor_normalizado, e.valor_original, e.fonte.tipo,
                      e.fonte.documento, e.metodo),
                 )
@@ -296,7 +296,7 @@ async def _ncm_vigente(ctx: Contexto, ncm: str | None) -> bool | None:
         if not ncm:
             return False
         linha = await _um(
-            conn, "SELECT 1 AS ok FROM ncm_oficial WHERE codigo = %s AND (fim_vigencia IS NULL OR fim_vigencia >= current_date)",
+            conn, "SELECT 1 AS ok FROM ncm_oficial WHERE codigo = ? AND (fim_vigencia IS NULL OR fim_vigencia >= current_date)",
             (ncm,),
         )
     return linha is not None
@@ -403,11 +403,11 @@ async def _item_fora_pdm(ctx: Contexto, spec: Especificacao, resposta) -> int:
     iguais = [c.chave for c in resposta.candidatos if c.tipo_registro == "PEDIDO" and "EXATA_TEXTO" in c.tipos_match]
     async with ctx.pool.connection() as conn, conn.transaction():
         if iguais:
-            linha = await _um(conn, "SELECT item_fora_pdm_id FROM pedido WHERE id = ANY(%s) AND item_fora_pdm_id IS NOT NULL "
+            linha = await _um(conn, "SELECT item_fora_pdm_id FROM pedido WHERE id IN (SELECT value FROM json_each(?)) AND item_fora_pdm_id IS NOT NULL "
                                     "ORDER BY criado_em LIMIT 1", (iguais,))
             if linha:
                 return linha["item_fora_pdm_id"]
-        linha = await _um(conn, "INSERT INTO item_fora_pdm (familia, texto_referencia) VALUES (%s, %s) RETURNING id",
+        linha = await _um(conn, "INSERT INTO item_fora_pdm (familia, texto_referencia) VALUES (?, ?) RETURNING id",
                           (spec.familia_fora_pdm or "SEM FAMILIA", spec.texto_normalizado))
         return linha["id"]
 
@@ -417,17 +417,17 @@ async def _talvez_propor_classe(ctx: Contexto, familia: str | None) -> None:
     if not familia:
         return
     async with ctx.pool.connection() as conn, conn.transaction():
-        total = (await _um(conn, "SELECT count(*) AS n FROM item_fora_pdm WHERE familia = %s", (familia,)))["n"]
+        total = (await _um(conn, "SELECT count(*) AS n FROM item_fora_pdm WHERE familia = ?", (familia,)))["n"]
         if total < ctx.settings.fora_do_pdm_limiar_n:
             return
-        existe = await _um(conn, "SELECT 1 AS ok FROM proposta WHERE tipo = 'CLASSE_NOVA_PDM' AND alvo = %s "
+        existe = await _um(conn, "SELECT 1 AS ok FROM proposta WHERE tipo = 'CLASSE_NOVA_PDM' AND alvo = ? "
                                  "AND status IN ('SUGERIDA', 'APROVADA')", (familia,))
         if existe:
             return
         linha = await _um(conn, "INSERT INTO proposta (tipo, origem, alvo, dados, status) VALUES "
-                                "('CLASSE_NOVA_PDM', 'CADASTRO', %s, %s::jsonb, 'SUGERIDA') RETURNING id",
+                                "('CLASSE_NOVA_PDM', 'CADASTRO', ?, ?, 'SUGERIDA') RETURNING id",
                           (familia, json.dumps({"familia": familia, "itens_distintos": total})))
-        await conn.execute("INSERT INTO proposta_historico (proposta_id, status_para, autor) VALUES (%s, 'SUGERIDA', 'sistema')",
+        await conn.execute("INSERT INTO proposta_historico (proposta_id, status_para, autor) VALUES (?, 'SUGERIDA', 'sistema')",
                            (linha["id"],))
     logger.info("Suggested a new PDM class for family %s (%d distinct items)", familia, total)
 
@@ -447,9 +447,9 @@ async def processar_pedido(ctx: Contexto, pedido_id: str, traceparent: str | Non
         The final status of the round.
     """
     async with ctx.pool.connection() as conn:
-        pedido = await _um(conn, "SELECT * FROM pedido WHERE id = %s", (pedido_id,))
+        pedido = await _um(conn, "SELECT * FROM pedido WHERE id = ?", (pedido_id,))
         respostas = await (await conn.execute(
-            "SELECT * FROM pedido_resposta WHERE pedido_id = %s ORDER BY id", (pedido_id,))).fetchall()
+            "SELECT * FROM pedido_resposta WHERE pedido_id = ? ORDER BY id", (pedido_id,))).fetchall()
     if pedido is None:
         logger.error("Request %s vanished before processing", pedido_id)
         return "INEXISTENTE"

@@ -38,21 +38,21 @@ async def _propor(ctx: Contexto, lote_id: int, tipo: str, alvo: str, dados: dict
     async with ctx.pool.connection() as conn, conn.transaction():
         aberta = await _um(
             conn,
-            "SELECT 1 AS ok FROM proposta WHERE tipo = %s AND alvo = %s AND status IN ('SUGERIDA', 'APROVADA') "
-            "AND coalesce(dados->>'chave', '') = %s",
+            "SELECT 1 AS ok FROM proposta WHERE tipo = ? AND alvo = ? AND status IN ('SUGERIDA', 'APROVADA') "
+            "AND coalesce(dados->>'chave', '') = ?",
             (tipo, alvo, chave_dedupe or ""),
         )
         if aberta:
             return False
-        versao = (await _um(conn, "SELECT versao FROM material WHERE codigo = %s", (alvo,)) or {}).get("versao")
+        versao = (await _um(conn, "SELECT versao FROM material WHERE codigo = ?", (alvo,)) or {}).get("versao")
         linha = await _um(
             conn,
             "INSERT INTO proposta (tipo, origem, alvo, lote_id, dados, evidencias, exige_fiscal, status, versao_material) "
-            "VALUES (%s, 'SANEAMENTO', %s, %s, %s::jsonb, %s::jsonb, %s, 'SUGERIDA', %s) RETURNING id",
+            "VALUES (?, 'SANEAMENTO', ?, ?, ?, ?, ?, 'SUGERIDA', ?) RETURNING id",
             (tipo, alvo, lote_id, json.dumps({**dados, "chave": chave_dedupe or ""}, ensure_ascii=False, default=str),
              json.dumps(evidencias or [], ensure_ascii=False, default=str), exige_fiscal, versao),
         )
-        await conn.execute("INSERT INTO proposta_historico (proposta_id, status_para, autor) VALUES (%s, 'SUGERIDA', 'sistema')",
+        await conn.execute("INSERT INTO proposta_historico (proposta_id, status_para, autor) VALUES (?, 'SUGERIDA', 'sistema')",
                            (linha["id"],))
     return True
 
@@ -60,7 +60,7 @@ async def _propor(ctx: Contexto, lote_id: int, tipo: str, alvo: str, dados: dict
 async def _spec_material(ctx: Contexto, material: dict, id_pdm: str, substantivo: str | None) -> Especificacao | None:
     async with ctx.pool.connection() as conn:
         attrs = await (await conn.execute(
-            "SELECT atributo, valor_original, valor_normalizado, estado, modo FROM material_atributo WHERE codigo = %s",
+            "SELECT atributo, valor_original, valor_normalizado, estado, modo FROM material_atributo WHERE codigo = ?",
             (material["codigo"],),
         )).fetchall()
     classe = ctx.pdm.classe(id_pdm)
@@ -93,7 +93,7 @@ async def sanear_material(ctx: Contexto, lote_id: int, material: dict, contagens
     async with ctx.pool.connection() as conn:
         await conn.execute(
             "INSERT INTO classificacao (entidade, chave, resultado, camada, regra, candidatos, modelo) "
-            "VALUES ('MATERIAL', %s, %s, %s, %s, %s, %s)",
+            "VALUES ('MATERIAL', ?, ?, ?, ?, ?, ?)",
             (material["codigo"], cls.resultado, cls.camada, cls.regra, cls.candidatos, cls.modelo),
         )
     contagens[f"classificados_{cls.camada}"] += 1
@@ -155,12 +155,12 @@ async def sanear_material(ctx: Contexto, lote_id: int, material: dict, contagens
                 contagens["proposta_ENRIQUECIMENTO"] += 1
 
 
-SQL_REIVINDICAR_LOTE = f"""
-UPDATE lote_saneamento SET status = 'EM_PROCESSAMENTO', bloqueado_ate = now() + interval '{_LEASE}', atualizado_em = now()
+SQL_REIVINDICAR_LOTE = """
+UPDATE lote_saneamento SET status = 'EM_PROCESSAMENTO', bloqueado_ate = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now', '+5 minutes'), atualizado_em = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')
 WHERE id = (
     SELECT id FROM lote_saneamento
-    WHERE status = 'PENDENTE' OR (status = 'EM_PROCESSAMENTO' AND bloqueado_ate < now())
-    ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1
+    WHERE status = 'PENDENTE' OR (status = 'EM_PROCESSAMENTO' AND bloqueado_ate < strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
+    ORDER BY id LIMIT 1
 )
 RETURNING *
 """
@@ -176,11 +176,11 @@ async def processar_lote(ctx: Contexto) -> int | None:
     async with ctx.pool.connection() as conn:
         if escopo.get("codigos"):
             materiais = await (await conn.execute(
-                "SELECT * FROM material WHERE codigo = ANY(%s) AND status = 'ATIVO' ORDER BY codigo LIMIT %s",
+                "SELECT * FROM material WHERE codigo IN (SELECT value FROM json_each(?)) AND status = 'ATIVO' ORDER BY codigo LIMIT ?",
                 (escopo["codigos"], escopo["limite"]))).fetchall()
         else:
             materiais = await (await conn.execute(
-                "SELECT * FROM material WHERE id_pdm = %s AND status = 'ATIVO' ORDER BY codigo LIMIT %s",
+                "SELECT * FROM material WHERE id_pdm = ? AND status = 'ATIVO' ORDER BY codigo LIMIT ?",
                 (escopo["id_pdm"], escopo["limite"]))).fetchall()
     contagens: Counter = Counter()
     for i, material in enumerate(materiais, 1):
@@ -190,11 +190,11 @@ async def processar_lote(ctx: Contexto) -> int | None:
             logger.error("Saneamento of %s failed: %s", material["codigo"], e, exc_info=e)
             contagens["falhas"] += 1
         async with ctx.pool.connection() as conn:
-            await conn.execute("UPDATE lote_saneamento SET processados = %s, contagens = %s::jsonb, atualizado_em = now() "
-                               "WHERE id = %s", (i, json.dumps(dict(contagens)), lote["id"]))
+            await conn.execute("UPDATE lote_saneamento SET processados = ?, contagens = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now') "
+                               "WHERE id = ?", (i, json.dumps(dict(contagens)), lote["id"]))
     async with ctx.pool.connection() as conn:
-        await conn.execute("UPDATE lote_saneamento SET status = 'CONCLUIDO', total = %s, processados = %s, "
-                           "contagens = %s::jsonb, bloqueado_ate = NULL, atualizado_em = now() WHERE id = %s",
+        await conn.execute("UPDATE lote_saneamento SET status = 'CONCLUIDO', total = ?, processados = ?, "
+                           "contagens = ?, bloqueado_ate = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now') WHERE id = ?",
                            (len(materiais), len(materiais), json.dumps(dict(contagens)), lote["id"]))
     logger.info("Saneamento batch %s done: %s", lote["id"], dict(contagens))
     return lote["id"]

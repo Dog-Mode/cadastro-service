@@ -15,7 +15,7 @@ validação; nada é reprovado por falta da tabela.
 
 ## Como carregar
 
-Com o banco do serviço no ar e `CADASTRO_DATABASE_URL` definido:
+Com o snapshot inicial publicado e `CADASTRO_STORAGE_URI` definido:
 
 ```bash
 uv run cadastro-carregar-ncm --arquivo dados/ncm/ncm_AAAA-MM-DD.json

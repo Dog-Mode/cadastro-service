@@ -18,11 +18,11 @@ CREATE TABLE pdm_atributo (
     obrigatorio boolean NOT NULL,
     quando_se_aplica text,
     formato text,
-    valores_permitidos text[],
+    valores_permitidos json,
     PRIMARY KEY (id_pdm, atributo)
 );
 CREATE TABLE pdm_ncm (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     id_pdm text NOT NULL REFERENCES pdm_classe (id_pdm),
     ncm text NOT NULL,
     regra text
@@ -58,13 +58,14 @@ CREATE TABLE material (
     origem text NOT NULL CHECK (origem IN ('BASE_LEGADA', 'CADASTRO')),
     registro_real boolean NOT NULL DEFAULT false,
     versao integer NOT NULL DEFAULT 1,
-    criado_em timestamptz NOT NULL DEFAULT now(),
-    atualizado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')),
+    atualizado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 CREATE INDEX material_id_pdm_idx ON material (id_pdm);
 CREATE INDEX material_referencia_idx ON material (referencia_fabricante);
 -- New codes start far above the legacy range so they never collide with imported ones.
-CREATE SEQUENCE material_codigo_seq START 90000001;
+CREATE TABLE sequence (name text PRIMARY KEY, value integer NOT NULL);
+INSERT INTO sequence VALUES ('material_codigo_seq', 90000000);
 
 CREATE TABLE material_atributo (
     codigo text NOT NULL REFERENCES material (codigo),
@@ -79,7 +80,7 @@ CREATE TABLE material_atributo (
 );
 
 CREATE TABLE evidencia (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     entidade text NOT NULL CHECK (entidade IN ('MATERIAL', 'PEDIDO')),
     chave text NOT NULL,
     atributo text NOT NULL,
@@ -95,17 +96,17 @@ CREATE TABLE evidencia (
     status text NOT NULL CHECK (status IN ('PROPOSTO', 'CONFIRMADO', 'REJEITADO')),
     aprovador text,
     aprovado_em timestamptz,
-    criado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 CREATE INDEX evidencia_chave_idx ON evidencia (entidade, chave);
 
 -- Requests: the table is also the work queue (plan D13).
-CREATE SEQUENCE pedido_numero_seq START 1;
+INSERT INTO sequence VALUES ('pedido_numero_seq', 0);
 CREATE TABLE item_fora_pdm (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     familia text NOT NULL,
     texto_referencia text NOT NULL,
-    criado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 CREATE TABLE pedido (
     id text PRIMARY KEY,
@@ -131,8 +132,8 @@ CREATE TABLE pedido (
     idempotency_hash text,
     bloqueado_ate timestamptz,
     versao integer NOT NULL DEFAULT 1,
-    criado_em timestamptz NOT NULL DEFAULT now(),
-    atualizado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')),
+    atualizado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 CREATE INDEX pedido_fila_idx ON pedido (status, criado_em);
 CREATE TABLE pedido_anexo_campo (
@@ -145,104 +146,104 @@ CREATE TABLE pedido_anexo_campo (
     PRIMARY KEY (pedido_id, ordem)
 );
 CREATE TABLE pedido_resposta (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     pedido_id text NOT NULL REFERENCES pedido (id),
     rodada integer NOT NULL,
     resposta text,
     nao_sei boolean NOT NULL DEFAULT false,
     atributo text,
     autor text NOT NULL,
-    criado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 CREATE TABLE execucao_etapa (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     pedido_id text NOT NULL REFERENCES pedido (id),
     rodada integer NOT NULL,
     etapa text NOT NULL,
     tentativa integer NOT NULL,
     status text NOT NULL CHECK (status IN ('OK', 'FALHA', 'PULADA')),
-    saida jsonb,
+    saida json,
     erro_codigo text,
     duracao_ms integer,
     traceparent text,
-    criado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 CREATE INDEX execucao_etapa_pedido_idx ON execucao_etapa (pedido_id, rodada);
 CREATE TABLE classificacao (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     entidade text NOT NULL CHECK (entidade IN ('MATERIAL', 'PEDIDO')),
     chave text NOT NULL,
     resultado text,
     camada text NOT NULL CHECK (camada IN ('heuristica', 'llm')),
     regra text,
-    candidatos text[],
+    candidatos json,
     modelo text,
-    criado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 CREATE TABLE decisao (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     pedido_id text NOT NULL REFERENCES pedido (id),
     rodada integer NOT NULL,
     saida text NOT NULL,
-    especificacao jsonb,
-    comparacoes jsonb,
-    validacao jsonb,
+    especificacao json,
+    comparacoes json,
+    validacao json,
     pergunta text,
     responsavel text NOT NULL,
-    criado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 
 -- Proposals (saneamento and cadastro) and their history.
 CREATE TABLE lote_saneamento (
-    id bigserial PRIMARY KEY,
-    escopo jsonb NOT NULL,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    escopo json NOT NULL,
     status text NOT NULL CHECK (status IN ('PENDENTE', 'EM_PROCESSAMENTO', 'CONCLUIDO', 'FALHA')),
     total integer NOT NULL DEFAULT 0,
     processados integer NOT NULL DEFAULT 0,
-    contagens jsonb NOT NULL DEFAULT '{}'::jsonb,
+    contagens json NOT NULL DEFAULT '{}',
     solicitante text NOT NULL,
     bloqueado_ate timestamptz,
-    criado_em timestamptz NOT NULL DEFAULT now(),
-    atualizado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')),
+    atualizado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 CREATE TABLE proposta (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     tipo text NOT NULL CHECK (tipo IN (
         'BLOQUEIO_DUPLICATA', 'CORRECAO', 'ENRIQUECIMENTO', 'CLASSE_NOVA_PDM')),
     origem text NOT NULL CHECK (origem IN ('CADASTRO', 'SANEAMENTO')),
     alvo text NOT NULL,
     lote_id bigint REFERENCES lote_saneamento (id),
-    dados jsonb NOT NULL,
-    evidencias jsonb NOT NULL DEFAULT '[]'::jsonb,
+    dados json NOT NULL,
+    evidencias json NOT NULL DEFAULT '[]',
     exige_fiscal boolean NOT NULL DEFAULT false,
     status text NOT NULL CHECK (status IN ('SUGERIDA', 'APROVADA', 'REJEITADA', 'APLICADA')),
     versao_material integer,
     revisor text,
     justificativa text,
-    criado_em timestamptz NOT NULL DEFAULT now(),
-    atualizado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')),
+    atualizado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 CREATE TABLE proposta_historico (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     proposta_id bigint NOT NULL REFERENCES proposta (id),
     status_de text,
     status_para text NOT NULL,
     autor text NOT NULL,
     justificativa text,
-    criado_em timestamptz NOT NULL DEFAULT now()
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 CREATE TABLE vinculo_material (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     codigo_a text NOT NULL REFERENCES material (codigo),
     codigo_b text NOT NULL REFERENCES material (codigo),
     tipo text NOT NULL CHECK (tipo IN ('EQUIVALENTE_MARCA', 'SUBSTITUICAO_APROVADA')),
     condicoes text,
-    evidencia jsonb NOT NULL DEFAULT '{}'::jsonb,
+    evidencia json NOT NULL DEFAULT '{}',
     status text NOT NULL CHECK (status IN ('ATIVO', 'INATIVO')),
     autor text NOT NULL,
     motivo_desativacao text,
-    criado_em timestamptz NOT NULL DEFAULT now(),
-    atualizado_em timestamptz NOT NULL DEFAULT now(),
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')),
+    atualizado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')),
     CHECK (codigo_a <> codigo_b)
 );
 
@@ -254,28 +255,28 @@ CREATE TABLE ncm_oficial (
     fim_vigencia date,
     arquivo_origem text NOT NULL,
     data_download date,
-    carregado_em timestamptz NOT NULL DEFAULT now()
+    carregado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
 );
 
 -- Outbox read by the busca-service through the API (plan D7, D14).
 CREATE TABLE outbox_evento (
-    evento_id bigserial PRIMARY KEY,
+    evento_id INTEGER PRIMARY KEY AUTOINCREMENT,
     tipo text NOT NULL CHECK (tipo IN (
         'material.criado', 'material.atualizado', 'material.bloqueado',
         'pedido.aberto', 'pedido.encerrado')),
     chave text NOT NULL,
     versao integer NOT NULL,
-    dados jsonb NOT NULL,
+    dados json NOT NULL,
     status text NOT NULL DEFAULT 'PENDENTE' CHECK (status IN ('PENDENTE', 'ENTREGUE')),
     tentativas integer NOT NULL DEFAULT 0,
-    criado_em timestamptz NOT NULL DEFAULT now(),
+    criado_em timestamptz NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')),
     entregue_em timestamptz
 );
 CREATE INDEX outbox_pendente_idx ON outbox_evento (evento_id) WHERE status = 'PENDENTE';
 
 -- Seed history kept for provenance.
 CREATE TABLE transformacao (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     entidade text NOT NULL,
     chave text NOT NULL,
     campo text NOT NULL,
@@ -284,7 +285,7 @@ CREATE TABLE transformacao (
     regra text NOT NULL
 );
 CREATE TABLE flag (
-    id bigserial PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     entidade text NOT NULL,
     chave text NOT NULL,
     tipo text NOT NULL,

@@ -1,27 +1,21 @@
-"""Background worker: the ``pedido`` table is the queue (plan D13), no broker.
-
-Requests are claimed with ``FOR UPDATE SKIP LOCKED``, so several workers never take the same one.
-A claim is a lease: a request left ``EM_PROCESSAMENTO`` by a crashed worker is taken again after the
-lease expires, and the stages already done in that round are reused (see ``_saida_anterior``).
-"""
+"""Background queue with expiring claims committed through snapshot compare-and-swap."""
 
 import asyncio
 import logging
 
+from cadastro.store.publication import synchronize
 from cadastro.orquestrador.pipeline import Contexto, processar_pedido
 from cadastro.orquestrador.saneamento import processar_lote
 
 logger = logging.getLogger(__name__)
 
-_LEASE = "5 minutes"
-
-SQL_REIVINDICAR = f"""
-UPDATE pedido SET status = 'EM_PROCESSAMENTO', bloqueado_ate = now() + interval '{_LEASE}', atualizado_em = now()
+SQL_REIVINDICAR = """
+UPDATE pedido SET status = 'EM_PROCESSAMENTO', bloqueado_ate = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now', '+5 minutes'), atualizado_em = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')
 WHERE id = (
     SELECT id FROM pedido
-    WHERE status = 'RECEBIDO' OR (status = 'EM_PROCESSAMENTO' AND bloqueado_ate < now())
+    WHERE status = 'RECEBIDO' OR (status = 'EM_PROCESSAMENTO' AND bloqueado_ate < strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))
     ORDER BY criado_em
-    FOR UPDATE SKIP LOCKED
+
     LIMIT 1
 )
 RETURNING id
@@ -60,6 +54,7 @@ async def loop_worker(ctx: Contexto, intervalo_s: float) -> None:
     logger.info("Worker started (poll every %.1fs)", intervalo_s)
     while True:
         try:
+            await synchronize(ctx)
             pedidos = await processar_pendentes(ctx)
             lote = await processar_lote(ctx)
             if not pedidos and lote is None:

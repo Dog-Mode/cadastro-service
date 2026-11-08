@@ -157,8 +157,8 @@ async def test_amostra_com_llm_real(banco, settings):
     from cadastro.llm.cliente import ClienteAnthropic
 
     await popular_pdm(banco)
-    modelos = {"cadastro_llm_model_classifica": os.environ.get("CADASTRO_LLM_MODEL_CLASSIFICA", "claude-opus-5-5"),
-               "cadastro_llm_model_extrai": os.environ.get("CADASTRO_LLM_MODEL_EXTRAI", "claude-opus-5-5")}
+    modelos = {"cadastro_llm_model_classifica": os.environ.get("CADASTRO_LLM_MODEL_CLASSIFICA", "claude-sonnet-5-5"),
+               "cadastro_llm_model_extrai": os.environ.get("CADASTRO_LLM_MODEL_EXTRAI", "claude-sonnet-5-5")}
     llm = ClienteAnthropic(os.environ["ANTHROPIC_API_KEY"], 180.0, limite_chamadas=LIMITE_CHAMADAS_REAL)
     resultados = await _rodar(banco, settings.model_copy(update=modelos), llm, list(GABARITO))
     erros = _conferir(resultados, list(GABARITO))

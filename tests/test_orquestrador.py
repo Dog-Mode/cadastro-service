@@ -225,10 +225,10 @@ async def test_retomada_reaproveita_etapa_concluida(banco, settings):
     ctx, llm = await _ctx(banco, settings, lambda pdm: _responder(pdm))
     await inserir_pedido(banco, "R1", "licença de software", status="EM_PROCESSAMENTO")
     async with banco.connection() as conn:
-        await conn.execute("UPDATE pedido SET bloqueado_ate = now() - interval '1 minute' WHERE id = 'R1'")
+        await conn.execute("UPDATE pedido SET bloqueado_ate = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now', '-1 minute') WHERE id = 'R1'")
         await conn.execute(
             "INSERT INTO execucao_etapa (pedido_id, rodada, etapa, tentativa, status, saida) VALUES "
-            "('R1', 1, 'classifica', 1, 'OK', %s::jsonb)",
+            "('R1', 1, 'classifica', 1, 'OK', ?)",
             ('{"resultado": "SERVICO", "camada": "llm", "regra": "anterior", "candidatos": [], '
              '"substantivo": null, "familia_fora_pdm": null, "modelo": "m"}',),
         )
@@ -241,7 +241,7 @@ async def test_pedido_bloqueado_por_outro_worker_nao_e_pego(banco, settings):
     ctx, _ = await _ctx(banco, settings, lambda pdm: _responder(pdm))
     await inserir_pedido(banco, "L1", "licença", status="EM_PROCESSAMENTO")
     async with banco.connection() as conn:
-        await conn.execute("UPDATE pedido SET bloqueado_ate = now() + interval '1 minute' WHERE id = 'L1'")
+        await conn.execute("UPDATE pedido SET bloqueado_ate = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now', '+1 minute') WHERE id = 'L1'")
     assert await reivindicar(ctx) is None
 
 

@@ -37,7 +37,7 @@ def dados_material(material: dict[str, Any], atributos: list[dict[str, Any]]) ->
 
 
 SQL_INSERIR_EVENTO = (
-    "INSERT INTO outbox_evento (tipo, chave, versao, dados) VALUES (%s, %s, %s, %s::jsonb)"
+    "INSERT INTO outbox_evento (tipo, chave, versao, dados) VALUES (?, ?, ?, ?)"
 )
 
 

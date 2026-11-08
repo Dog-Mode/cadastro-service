@@ -7,7 +7,7 @@ transaction that writes the material, its evidence and the outbox event.
 import logging
 from datetime import UTC, datetime
 
-from psycopg import AsyncConnection
+from cadastro.store.snapshot import Connection as AsyncConnection
 
 from cadastro.api.erros import ErroApi
 from cadastro.api.esquemas import AplicarProposta, NovoMaterial
@@ -19,6 +19,7 @@ from cadastro.orquestrador.pipeline import FILA_ITEM_NOVO, FILA_SEM_PDM, Context
 from cadastro.pdm.modelo import ClassePdm
 from cadastro.servicos.comum import conflito, evento, jsonb, nao_encontrado, todos, um
 from cadastro.store.eventos import dados_material
+from cadastro.store.publication import approved_payload, synchronize
 from cadastro.validacao.aplicabilidade import atributos_decisivos
 from cadastro.validacao.regras import ContextoValidacao, descricao_padrao, v15_bloqueio, v16_proposta, validar
 
@@ -33,7 +34,7 @@ async def _ncm_vigente(conn: AsyncConnection, ncm: str | None) -> bool | None:
     if not (await um(conn, "SELECT EXISTS (SELECT 1 FROM ncm_oficial) AS c"))["c"]:
         return None
     return bool(ncm) and (await um(
-        conn, "SELECT 1 AS ok FROM ncm_oficial WHERE codigo = %s AND (fim_vigencia IS NULL OR fim_vigencia >= current_date)",
+        conn, "SELECT 1 AS ok FROM ncm_oficial WHERE codigo = ? AND (fim_vigencia IS NULL OR fim_vigencia >= current_date)",
         (ncm,),
     )) is not None
 
@@ -44,13 +45,13 @@ async def _identidade_ativa(conn: AsyncConnection, classe: ClassePdm, spec: Espe
     if classe.por_referencia:
         fab = spec.valor("FABRICANTE") or (spec.fabricante.normalizado if spec.fabricante else None)
         ref = spec.valor("REFERENCIA FABRICANTE") or (spec.referencia_fabricante.normalizado if spec.referencia_fabricante else None)
-        return (await um(conn, "SELECT 1 AS ok FROM material WHERE status = 'ATIVO' AND id_pdm = %s AND fabricante = %s "
-                               "AND referencia_fabricante = %s LIMIT 1", (classe.id_pdm, fab, ref))) is not None
+        return (await um(conn, "SELECT 1 AS ok FROM material WHERE status = 'ATIVO' AND id_pdm = ? AND fabricante = ? "
+                               "AND referencia_fabricante = ? LIMIT 1", (classe.id_pdm, fab, ref))) is not None
     valores = {n: spec.valor(n) for n in decisivos}
     linhas = await todos(
         conn,
         "SELECT a.codigo, a.atributo, a.valor_normalizado FROM material_atributo a JOIN material m ON m.codigo = a.codigo "
-        "WHERE m.status = 'ATIVO' AND m.id_pdm = %s AND a.estado = 'confirmado' AND a.atributo = ANY(%s)",
+        "WHERE m.status = 'ATIVO' AND m.id_pdm = ? AND a.estado = 'confirmado' AND a.atributo IN (SELECT value FROM json_each(?))",
         (classe.id_pdm, decisivos),
     )
     por_codigo: dict[str, dict[str, str]] = {}
@@ -96,15 +97,16 @@ def _especificacao_aprovada(base: Especificacao, corpo: NovoMaterial, aprovador:
 
 async def criar(ctx: Contexto, corpo: NovoMaterial, quem: Identidade) -> dict:
     """Create a material from a queued request (cadastrista only)."""
+    await synchronize(ctx)
     async with ctx.pool.connection() as conn, conn.transaction():
-        p = await um(conn, "SELECT * FROM pedido WHERE id = %s FOR UPDATE", (corpo.pedido_id,))
+        p = await um(conn, "SELECT * FROM pedido WHERE id = ?", (corpo.pedido_id,))
         if p is None:
             raise nao_encontrado("Pedido")
         if p["status"] != "NA_FILA_CADASTRISTA" or p["fila"] not in (FILA_ITEM_NOVO, FILA_SEM_PDM):
             raise conflito("PEDIDO_NAO_PRONTO", "O pedido não está na fila de item novo ou sem PDM")
         if (p["fila"] == FILA_SEM_PDM) != corpo.pdm_pendente:
             raise ErroApi(422, "ENTRADA_INVALIDA", "pdm_pendente vale só (e sempre) para pedidos da fila SEM_PDM")
-        decisao = await um(conn, "SELECT especificacao FROM decisao WHERE pedido_id = %s AND especificacao IS NOT NULL "
+        decisao = await um(conn, "SELECT especificacao FROM decisao WHERE pedido_id = ? AND especificacao IS NOT NULL "
                                  "ORDER BY id DESC LIMIT 1", (p["id"],))
         if corpo.pdm_pendente:
             descricao = normalize_text(corpo.descricao or "")[0] or ""
@@ -120,33 +122,36 @@ async def criar(ctx: Contexto, corpo: NovoMaterial, quem: Identidade) -> dict:
             spec.descricao_padrao = descricao_padrao(classe, spec)
         vigente = await _ncm_vigente(conn, spec.ncm)
         identidade = await _identidade_ativa(conn, classe, spec) if classe else bool(
-            await um(conn, "SELECT 1 AS ok FROM material WHERE status = 'ATIVO' AND descricao_longa = %s", (spec.descricao_padrao,)))
+            await um(conn, "SELECT 1 AS ok FROM material WHERE status = 'ATIVO' AND descricao_longa = ?", (spec.descricao_padrao,)))
         resultado = validar(spec, ctx.pdm, ContextoValidacao(
             ncm_vigente=lambda _c: vigente, allowlist=ctx.allowlist, na_gravacao=True, identidade_ja_ativa=identidade))
         if any(f.regra == "V-14" for f in resultado.falhas):
             raise _falhou(resultado.falhas, "IDENTIDADE_JA_ATIVA", 409)
         if not resultado.ok:
             raise _falhou(resultado.falhas)
-        codigo = str((await um(conn, "SELECT nextval('material_codigo_seq') AS n"))["n"])
+        codigo = str((await um(conn, "UPDATE sequence SET value = value + 1 WHERE name = 'material_codigo_seq' RETURNING value AS n"))["n"])
         texto_busca = spec.descricao_padrao
         await conn.execute(
             "INSERT INTO material (codigo, descricao_longa, descricao_longa_original, descricao_curta, texto_busca, unidade, ncm, "
             "fabricante, referencia_fabricante, status, id_pdm, classe_regra, pdm_pendente, origem) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'ATIVO', %s, %s, %s, 'CADASTRO')",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ATIVO', ?, ?, ?, 'CADASTRO')",
             (codigo, spec.descricao_padrao, p["texto_original"], (spec.descricao_padrao or "")[:40], texto_busca,
              spec.unidade, spec.ncm, spec.fabricante.normalizado if spec.fabricante else None,
              spec.referencia_fabricante.normalizado if spec.referencia_fabricante else None,
              spec.id_pdm, f"pedido {p['id']}", spec.pdm_pendente),
         )
         await _gravar_atributos(conn, codigo, spec.atributos, quem.usuario_id)
-        material = await um(conn, "SELECT * FROM material WHERE codigo = %s", (codigo,))
-        atributos = await todos(conn, "SELECT * FROM material_atributo WHERE codigo = %s", (codigo,))
-        await evento(conn, "material.criado", codigo, 1, dados_material(material, atributos))
-        await conn.execute("UPDATE pedido SET status = 'CONCLUIDO', fila = NULL, codigo_material = %s, versao = versao + 1, "
-                           "atualizado_em = now() WHERE id = %s", (codigo, p["id"]))
+        material = await um(conn, "SELECT * FROM material WHERE codigo = ?", (codigo,))
+        atributos = await todos(conn, "SELECT * FROM material_atributo WHERE codigo = ?", (codigo,))
+        version = await um(conn, "SELECT value FROM sequence WHERE name = 'shared_base_version'")
+        payload = dados_material(material, atributos)
+        payload["publicacao"] = approved_payload(material, p["id"], quem.usuario_id, version["value"] if version else 0)
+        await evento(conn, "material.criado", codigo, 1, payload)
+        await conn.execute("UPDATE pedido SET status = 'CONCLUIDO', fila = NULL, codigo_material = ?, versao = versao + 1, "
+                           "atualizado_em = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now') WHERE id = ?", (codigo, p["id"]))
         await conn.execute(
             "INSERT INTO decisao (pedido_id, rodada, saida, especificacao, validacao, pergunta, responsavel) "
-            "VALUES (%s, %s, 'CADASTRADO', %s::jsonb, %s::jsonb, %s, %s)",
+            "VALUES (?, ?, 'CADASTRADO', ?, ?, ?, ?)",
             (p["id"], p["rodada"], jsonb(spec.model_dump(mode="json")), jsonb(resultado.como_dict()),
              corpo.justificativa, quem.usuario_id),
         )
@@ -161,7 +166,7 @@ async def _gravar_atributos(conn: AsyncConnection, codigo: str, atributos: list[
     for a in atributos:
         await conn.execute(
             "INSERT INTO material_atributo (codigo, atributo, valor_original, valor_normalizado, estado, modo) "
-            "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (codigo, atributo) DO UPDATE SET "
+            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (codigo, atributo) DO UPDATE SET "
             "valor_original = EXCLUDED.valor_original, valor_normalizado = EXCLUDED.valor_normalizado, "
             "estado = EXCLUDED.estado, modo = EXCLUDED.modo",
             (codigo, a.atributo, a.valor_original, a.valor_normalizado, a.estado, a.modo),
@@ -170,7 +175,7 @@ async def _gravar_atributos(conn: AsyncConnection, codigo: str, atributos: list[
             await conn.execute(
                 "INSERT INTO evidencia (entidade, chave, atributo, valor, valor_original, fonte_tipo, fonte_documento, "
                 "fonte_dominio, variante_descrita, localizacao, versao_data, metodo, status, aprovador, aprovado_em) "
-                "VALUES ('MATERIAL', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'CONFIRMADO', %s, now())",
+                "VALUES ('MATERIAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMADO', ?, strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'))",
                 (codigo, a.atributo, a.valor_normalizado, e.valor_original, e.fonte.tipo, e.fonte.documento,
                  e.fonte.dominio, e.fonte.variante_descrita, e.fonte.localizacao, e.fonte.versao_data, e.metodo, aprovador),
             )
@@ -179,10 +184,10 @@ async def _gravar_atributos(conn: AsyncConnection, codigo: str, atributos: list[
 async def aplicar_proposta(ctx: Contexto, codigo: str, corpo: AplicarProposta, quem: Identidade) -> dict:
     """Apply an APPROVED proposal to a material (cadastrista only)."""
     async with ctx.pool.connection() as conn, conn.transaction():
-        material = await um(conn, "SELECT * FROM material WHERE codigo = %s FOR UPDATE", (codigo,))
+        material = await um(conn, "SELECT * FROM material WHERE codigo = ?", (codigo,))
         if material is None:
             raise nao_encontrado("Material")
-        proposta = await um(conn, "SELECT * FROM proposta WHERE id = %s FOR UPDATE", (corpo.proposta_id,))
+        proposta = await um(conn, "SELECT * FROM proposta WHERE id = ?", (corpo.proposta_id,))
         if proposta is None or proposta["alvo"] != codigo:
             raise nao_encontrado("Proposta")
         falhas = v16_proposta(proposta["status"], proposta["versao_material"], material["versao"], corpo.versao_material)
@@ -192,11 +197,11 @@ async def aplicar_proposta(ctx: Contexto, codigo: str, corpo: AplicarProposta, q
             raise ErroApi(422, "EXIGE_FISCAL", "Alteração de NCM é decisão do fiscal; a proposta só sinaliza")
         dados, tipo_evento = proposta["dados"], "material.atualizado"
         if proposta["tipo"] == "BLOQUEIO_DUPLICATA":
-            ativo = await um(conn, "SELECT * FROM material WHERE codigo = %s", (dados.get("codigo_ativo", ""),))
+            ativo = await um(conn, "SELECT * FROM material WHERE codigo = ?", (dados.get("codigo_ativo", ""),))
             falhas = v15_bloqueio(codigo, ativo, material["id_pdm"])
             if falhas:
                 raise _falhou(falhas)
-            await conn.execute("UPDATE material SET status = 'BLOQUEADO', codigo_ativo = %s WHERE codigo = %s",
+            await conn.execute("UPDATE material SET status = 'BLOQUEADO', codigo_ativo = ? WHERE codigo = ?",
                                (ativo["codigo"], codigo))
             tipo_evento = "material.bloqueado"
         elif proposta["tipo"] == "CORRECAO" and dados.get("campo") == "unidade":
@@ -204,7 +209,7 @@ async def aplicar_proposta(ctx: Contexto, codigo: str, corpo: AplicarProposta, q
             if classe and dados.get("valor") != classe.unidade_padrao:
                 raise ErroApi(422, "VALIDACAO_FALHOU", "Validação falhou",
                               [{"regra": "V-05", "atributo": "UNIDADE", "motivo": f"unidade deve ser {classe.unidade_padrao}"}])
-            await conn.execute("UPDATE material SET unidade = %s WHERE codigo = %s", (dados["valor"], codigo))
+            await conn.execute("UPDATE material SET unidade = ? WHERE codigo = ?", (dados["valor"], codigo))
         elif proposta["tipo"] == "ENRIQUECIMENTO":
             attr = AtributoEspec(atributo=dados["atributo"], valor_original=dados["valor"], valor_normalizado=dados["valor"],
                                  estado="confirmado", obrigatorio=False,
@@ -212,13 +217,13 @@ async def aplicar_proposta(ctx: Contexto, codigo: str, corpo: AplicarProposta, q
             await _gravar_atributos(conn, codigo, [attr], quem.usuario_id)
         else:
             raise ErroApi(422, "PROPOSTA_NAO_APLICAVEL", "Este tipo de proposta não se aplica a um material")
-        await conn.execute("UPDATE material SET versao = versao + 1, atualizado_em = now() WHERE codigo = %s", (codigo,))
-        await conn.execute("UPDATE proposta SET status = 'APLICADA', revisor = %s, atualizado_em = now() WHERE id = %s",
+        await conn.execute("UPDATE material SET versao = versao + 1, atualizado_em = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now') WHERE codigo = ?", (codigo,))
+        await conn.execute("UPDATE proposta SET status = 'APLICADA', revisor = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now') WHERE id = ?",
                            (quem.usuario_id, proposta["id"]))
-        await conn.execute("INSERT INTO proposta_historico (proposta_id, status_de, status_para, autor) VALUES (%s, 'APROVADA', 'APLICADA', %s)",
+        await conn.execute("INSERT INTO proposta_historico (proposta_id, status_de, status_para, autor) VALUES (?, 'APROVADA', 'APLICADA', ?)",
                            (proposta["id"], quem.usuario_id))
-        atual = await um(conn, "SELECT * FROM material WHERE codigo = %s", (codigo,))
-        atributos = await todos(conn, "SELECT * FROM material_atributo WHERE codigo = %s", (codigo,))
+        atual = await um(conn, "SELECT * FROM material WHERE codigo = ?", (codigo,))
+        atributos = await todos(conn, "SELECT * FROM material_atributo WHERE codigo = ?", (codigo,))
         await evento(conn, tipo_evento, codigo, atual["versao"], dados_material(atual, atributos))
     logger.info("Proposal %s applied to %s by %s", proposta["id"], codigo, quem.usuario_id)
     return {"codigo": codigo, "status": atual["status"], "codigo_ativo": atual["codigo_ativo"], "versao": atual["versao"]}
@@ -229,13 +234,13 @@ async def obter(ctx: Contexto, codigo: str) -> dict:
     async with ctx.pool.connection() as conn:
         m = await um(conn, "SELECT codigo, descricao_longa, descricao_longa_original, unidade, ncm, fabricante, "
                            "referencia_fabricante, status, codigo_ativo, id_pdm, pdm_pendente, origem, versao "
-                           "FROM material WHERE codigo = %s", (codigo,))
+                           "FROM material WHERE codigo = ?", (codigo,))
         if m is None:
             raise nao_encontrado("Material")
         m["atributos"] = await todos(conn, "SELECT atributo, valor_original, valor_normalizado, estado, modo "
-                                           "FROM material_atributo WHERE codigo = %s ORDER BY atributo", (codigo,))
+                                           "FROM material_atributo WHERE codigo = ? ORDER BY atributo", (codigo,))
         m["evidencias"] = await todos(conn, "SELECT atributo, valor, fonte_tipo, fonte_documento, metodo, status, aprovador, "
-                                            "aprovado_em FROM evidencia WHERE entidade = 'MATERIAL' AND chave = %s ORDER BY id", (codigo,))
+                                            "aprovado_em FROM evidencia WHERE entidade = 'MATERIAL' AND chave = ? ORDER BY id", (codigo,))
         m["vinculos"] = await todos(conn, "SELECT id, codigo_a, codigo_b, tipo, condicoes, status FROM vinculo_material "
-                                          "WHERE codigo_a = %s OR codigo_b = %s ORDER BY id", (codigo, codigo))
+                                          "WHERE codigo_a = ? OR codigo_b = ? ORDER BY id", (codigo, codigo))
     return m

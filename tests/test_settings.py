@@ -21,7 +21,7 @@ from cadastro.settings import ConfiguracaoInvalida, carregar_settings, separar_b
 def test_recusa_subir_sem_obrigatorias(monkeypatch, ambiente, faltando):
     for nome in ("ANTHROPIC_API_KEY", "INTERNAL_SERVICE_TOKEN"):
         monkeypatch.delenv(nome, raising=False)
-    monkeypatch.setenv("CADASTRO_DATABASE_URL", "postgresql://x")
+    monkeypatch.setenv("CADASTRO_STORAGE_URI", "runs/cadastro.zip")
     monkeypatch.setenv("CADASTRO_LLM_MODEL_CLASSIFICA", "m")
     monkeypatch.setenv("CADASTRO_LLM_MODEL_EXTRAI", "m")
     for nome, valor in ambiente.items():
@@ -36,7 +36,7 @@ def test_recusa_subir_sem_obrigatorias(monkeypatch, ambiente, faltando):
 
 
 def test_sobe_com_obrigatorias(monkeypatch):
-    monkeypatch.setenv("CADASTRO_DATABASE_URL", "postgresql://x")
+    monkeypatch.setenv("CADASTRO_STORAGE_URI", "runs/cadastro.zip")
     monkeypatch.setenv("CADASTRO_LLM_MODEL_CLASSIFICA", "m")
     monkeypatch.setenv("CADASTRO_LLM_MODEL_EXTRAI", "m")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
@@ -61,18 +61,18 @@ def test_separar_bind_invalido(valor):
         separar_bind(valor)
 
 
-def test_recusa_sem_banco(monkeypatch):
+def test_recusa_storage_vazio(monkeypatch):
     monkeypatch.setenv("CADASTRO_LLM_MODEL_CLASSIFICA", "m")
     monkeypatch.setenv("CADASTRO_LLM_MODEL_EXTRAI", "m")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
     monkeypatch.setenv("INTERNAL_SERVICE_TOKEN", "t")
-    monkeypatch.delenv("CADASTRO_DATABASE_URL", raising=False)
-    with pytest.raises(ConfiguracaoInvalida, match="CADASTRO_DATABASE_URL"):
+    monkeypatch.setenv("CADASTRO_STORAGE_URI", "")
+    with pytest.raises(ConfiguracaoInvalida, match="CADASTRO_STORAGE_URI"):
         carregar_settings()
 
 
 def test_recusa_sem_modelo_por_etapa(monkeypatch):
-    for nome, valor in {"ANTHROPIC_API_KEY": "k", "INTERNAL_SERVICE_TOKEN": "t", "CADASTRO_DATABASE_URL": "postgresql://x",
+    for nome, valor in {"ANTHROPIC_API_KEY": "k", "INTERNAL_SERVICE_TOKEN": "t", "CADASTRO_STORAGE_URI": "runs/cadastro.zip",
                         "CADASTRO_LLM_MODEL_CLASSIFICA": "m"}.items():
         monkeypatch.setenv(nome, valor)
     monkeypatch.delenv("CADASTRO_LLM_MODEL_EXTRAI", raising=False)
