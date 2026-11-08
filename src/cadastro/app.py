@@ -15,6 +15,7 @@ from cadastro.normaliza.classe import HeuristicaClasse
 from cadastro.orquestrador.pipeline import Contexto
 from cadastro.orquestrador.worker import loop_worker
 from cadastro.pdm.modelo import carregar_pdm
+from cadastro.pdm.consulta import ConsultaPdm
 from cadastro.portas import Portas, criar_portas
 from cadastro.settings import Settings
 from cadastro.store.db import aplicar_migracoes, criar_pool
@@ -51,6 +52,7 @@ def create_app(
         app.state.portas = portas or criar_portas(settings, app.state.pool)
         async with app.state.pool.connection() as conn:
             pdm = await carregar_pdm(conn)
+        app.state.consulta_pdm = await asyncio.to_thread(ConsultaPdm, pdm)
         app.state.ctx = Contexto(
             pool=app.state.pool, settings=settings, pdm=pdm, heuristica=HeuristicaClasse(pdm),
             llm=app.state.llm, portas=app.state.portas, allowlist=app.state.allowlist,

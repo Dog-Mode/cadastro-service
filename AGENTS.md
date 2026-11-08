@@ -118,3 +118,6 @@ SQLite at runtime. `cadastro-importar` copies the ETL seed once (PDM, materials,
 transformations, flags), turns the legacy "USAR COD" substitute into `codigo_ativo` when that code is
 active, marks the last 15 base records as `registro_real`, and writes one `material.criado` outbox
 event per material. Nothing is ever deleted: master data changes status.
+
+## PDM read API
+Authenticated User reads `GET /v1/pdm` and `GET /v1/pdm/classes?q=...&limite=10` use the loaded service PDM, not a synthetic dataset. Class search uses Rag-Tools BM25 without neural loading. Scores are relevance only. The local package source is `../Rag-Tools`; container builds require `docker build --build-context ragtools=../Rag-Tools -t dogmode-cadastro .`. Compose provides that named context. Only source/metadata enter the library context; no `.env`, artifacts or datasets. Global PDM rules and original workbook row locations are unavailable in this projection (`regras=[]`, `fonte.linha=0`).

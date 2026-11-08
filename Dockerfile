@@ -8,6 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN pip install --no-cache-dir uv==0.11.29
 
+COPY --from=ragtools /pyproject.toml /Rag-Tools/pyproject.toml
+COPY --from=ragtools /src /Rag-Tools/src
+
 WORKDIR /app
 # Dependencies first so code changes do not invalidate the dependency layer.
 COPY pyproject.toml uv.lock .python-version AGENTS.md ./
