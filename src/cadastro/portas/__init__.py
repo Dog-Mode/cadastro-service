@@ -7,7 +7,8 @@ from cadastro.store.snapshot import SnapshotStore as AsyncConnectionPool
 
 from cadastro.portas.http import ClienteBuscaHttp
 from cadastro.portas.interfaces import PortaBusca, PortaEnriquecimento
-from cadastro.portas.stub import StubBusca, StubEnriquecimento
+from cadastro.portas.stub import StubEnriquecimento
+from cadastro.portas.rag import RagBusca
 from cadastro.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,6 @@ def criar_portas(settings: Settings, pool: AsyncConnectionPool) -> Portas:
         logger.info("Using the worker-service at its configured URL")
         return Portas(busca=cliente, enriquecimento=cliente, cliente_http=cliente)
     logger.warning(
-        "BUSCA_SERVICE_URL is empty: using the local search stub (no semantic search, no enrichment)"
+        "Using Rag-Tools BM25/LSA/RRF over owned materials; external enrichment unavailable"
     )
-    return Portas(busca=StubBusca(pool), enriquecimento=StubEnriquecimento())
+    return Portas(busca=RagBusca(pool), enriquecimento=StubEnriquecimento())
