@@ -60,6 +60,11 @@ class ConsultaPdm:
         finally:
             self._semantic_lock.release()
 
+    def warm(self) -> None:
+        """Load and encode the configured semantic index before accepting traffic."""
+        if self._semantic_factory is not None and self.documents:
+            self._fallback("semantic warmup", 1)
+
     def buscar(self, texto: str, limite: int = 10) -> list[dict]:
         """Return hypotheses and raw BM25 relevance, never class confirmation."""
         original = texto.strip().upper()

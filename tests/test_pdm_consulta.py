@@ -91,3 +91,15 @@ async def test_semantic_failure_is_503_without_private_message(settings):
     assert response.status_code == 503
     assert response.json()["erro"]["codigo"] == "BUSCA_SEMANTICA_INDISPONIVEL"
     assert "PRIVATE_MODEL_DETAILS" not in response.text
+
+
+def test_warmup_builds_only_the_configured_semantic_index(consulta):
+    calls = []
+    class Semantic:
+        def search(self, query, mode, k):
+            calls.append((query, mode, k))
+            return []
+    consulta._semantic_factory = lambda documents: Semantic()
+    consulta.warm()
+    assert calls == [("semantic warmup", "semantic", 1)]
+    assert consulta._semantic_index is not None

@@ -132,3 +132,24 @@ Compose forwards the PDM semantic settings. Set PDM_SEMANTIC_EXTRA=1 when buildi
 ## Shared S3 integration
 
 `CADASTRO_VIGENTE_URI` reads the approved, hashed current-base manifest; the owner applies its canonical descriptions and absorbed-code map while preserving originals and recording the approval in outbox history. New material creation synchronizes first. `CADASTRO_PUBLICACAO_PREFIXO` publishes the approved registration from the durable outbox with create-only writes; exact retries are idempotent. Legacy seed events are excluded. Rag-Tools BM25/LSA/RRF ranks owned material records and extraction examples; scores do not establish identity. LSA is the local baseline, not a pretrained neural model. External enrichment remains explicitly unavailable when no provider is configured.
+
+## CPU semantic container
+
+Build the optional CPU semantic image with explicit immutable model inputs:
+
+```bash
+docker build --build-context ragtools=../Rag-Tools \
+  --build-arg PDM_SEMANTIC_EXTRA=1 \
+  --build-arg PDM_SEMANTIC_MODEL_ID=BAAI/bge-m3 \
+  --build-arg PDM_SEMANTIC_MODEL_REVISION=5617a9f61b028005a4858fdac845db406aefb181 \
+  -t dogmode-cadastro-semantic .
+```
+
+The downloader checks each object against the pinned repository metadata and records SHA256 hashes
+in `/models/pdm/snapshot-provenance.json`. The Linux semantic extra uses CPU-only PyTorch from the
+official CPU index; no CUDA packages are installed. Runtime sets `CADASTRO_PDM_SEMANTIC_MODEL=/models/pdm`,
+`CADASTRO_PDM_SEMANTIC_REVISION` to the same immutable revision, and device `cpu`. Configured semantic
+indexes warm before startup completes; missing/unloadable weights fail startup rather than silently
+returning lexical results. `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` prevent request-time downloads.
+The original model has about 2.3 GB of trusted pinned PyTorch weights; allow memory for weights and the
+other domain containers. Ordinary builds omit the model and retain explicit lexical-only operation.
