@@ -110,6 +110,24 @@ def carregar(caminho: Path, conninfo: str) -> int:
     return len(linhas)
 
 
+async def carregar_csv(caminho: Path, uri: str) -> int:
+    from cadastro.store.db import criar_pool
+    linhas, baixado_em = ler_arquivo(caminho)
+    pool = await criar_pool(uri)
+    try:
+        async with pool.connection() as conn:
+            for linha in linhas:
+                await conn.execute(
+                    "INSERT INTO ncm_oficial (codigo, descricao, inicio_vigencia, fim_vigencia, arquivo_origem, data_download) "
+                    "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (codigo) DO UPDATE SET descricao=EXCLUDED.descricao, "
+                    "inicio_vigencia=EXCLUDED.inicio_vigencia,fim_vigencia=EXCLUDED.fim_vigencia, "
+                    "arquivo_origem=EXCLUDED.arquivo_origem,data_download=EXCLUDED.data_download,carregado_em=now()",
+                    (*linha, caminho.name, baixado_em))
+        return len(linhas)
+    finally:
+        await pool.close()
+
+
 def main() -> None:
     """CLI entry point."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -117,11 +135,16 @@ def main() -> None:
     parser.add_argument("--arquivo", type=Path, required=True, help="dados/ncm/ncm_AAAA-MM-DD.json")
     args = parser.parse_args()
     url = os.environ.get("CADASTRO_DATABASE_URL", "").strip()
-    if not url:
+    state = os.environ.get("CADASTRO_ESTADO_URI", "").strip()
+    if not url and not state:
         logger.critical("Configure CADASTRO_DATABASE_URL (veja .env.example)")
         sys.exit(1)
     try:
-        carregar(args.arquivo, url)
+        if state:
+            import asyncio
+            asyncio.run(carregar_csv(args.arquivo, state))
+        else:
+            carregar(args.arquivo, url)
     except ArquivoNcmInvalido as e:
         logger.critical("Arquivo NCM inválido: %s", e)
         sys.exit(1)

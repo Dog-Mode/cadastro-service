@@ -45,7 +45,7 @@ def create_app(
     @asynccontextmanager
     async def _ciclo(app: FastAPI) -> AsyncIterator[None]:
         proprio = pool is None
-        app.state.pool = pool or await criar_pool(settings.cadastro_database_url.get_secret_value())
+        app.state.pool = pool or await criar_pool(settings.cadastro_estado_uri or settings.cadastro_database_url.get_secret_value())
         if proprio:
             async with app.state.pool.connection() as conn:
                 await aplicar_migracoes(conn)

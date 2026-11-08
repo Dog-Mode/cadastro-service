@@ -84,13 +84,17 @@ def fixture_model(pdm):
 
 async def main(args):
     url = os.environ.get("CADASTRO_TEST_DATABASE_URL", "")
-    if not url:
+    state = os.environ.get("CADASTRO_TEST_ESTADO_URI", "")
+    if state and not state.startswith("file://"):
+        raise RuntimeError("Browser fixture accepts only a disposable local CSV archive")
+    if not url and not state:
         raise RuntimeError(
-            "Set CADASTRO_TEST_DATABASE_URL to a fresh disposable PostgreSQL"
+            "Set CADASTRO_TEST_DATABASE_URL or CADASTRO_TEST_ESTADO_URI to disposable storage"
         )
-    with psycopg.connect(url, autocommit=True) as conn:
-        conn.execute("CREATE SCHEMA IF NOT EXISTS cadastro")
-    pool = await criar_pool(url)
+    if not state:
+        with psycopg.connect(url, autocommit=True) as conn:
+            conn.execute("CREATE SCHEMA IF NOT EXISTS cadastro")
+    pool = await criar_pool(state or url)
     async with pool.connection() as conn:
         await aplicar_migracoes(conn)
         existing = await (
@@ -154,7 +158,8 @@ async def main(args):
     settings = Settings(
         anthropic_api_key=key,
         internal_service_token="browser-integration-internal-token",
-        cadastro_database_url=url,
+        cadastro_database_url="" if state else url,
+        cadastro_estado_uri=state,
         cadastro_llm_model_classifica=model,
         cadastro_llm_model_extrai=model,
         cadastro_llm_model_enriquece=model,

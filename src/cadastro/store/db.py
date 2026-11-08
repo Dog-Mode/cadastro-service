@@ -24,6 +24,9 @@ async def criar_pool(url: str, max_size: int = 10) -> AsyncConnectionPool:
     Returns:
         The open pool.
     """
+    if url.startswith(("s3://", "file://")):
+        from cadastro.store.csv_store import CsvPool, SnapshotStorage
+        return await CsvPool(SnapshotStorage(url)).open()
     pool = AsyncConnectionPool(
         url,
         min_size=1,
@@ -50,6 +53,8 @@ async def aplicar_migracoes(conn: AsyncConnection) -> list[str]:
     Returns:
         Names of the migrations applied now.
     """
+    if getattr(conn, "csv_projection", False):
+        return [] # Schema is rebuilt in memory and checked against the private CSV archive.
     aplicadas: list[str] = []
     await conn.execute("SELECT pg_advisory_lock(%s)", (_MIGRACAO_LOCK,))
     try:

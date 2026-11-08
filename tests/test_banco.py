@@ -11,6 +11,13 @@ from conftest import URL_TESTE
 pytestmark = [pytest.mark.db, pytest.mark.asyncio(loop_scope="session")]
 
 
+async def _importar(banco, caminho):
+    if hasattr(banco, "storage"):
+        from cadastro.importacao.csv_seed import importar_csv
+        return await importar_csv(caminho, banco.storage.uri)
+    return importar(caminho, URL_TESTE)
+
+
 def _sqlite_etl(caminho) -> None:
     """Minimal ETL output: 17 materials, the last 15 being the "real" ones."""
     c = sqlite3.connect(caminho)
@@ -69,7 +76,7 @@ async def test_migracoes_idempotentes(banco):
 async def test_importa_carga_inicial(banco, tmp_path):
     caminho = tmp_path / "materiais.sqlite"
     _sqlite_etl(caminho)
-    assert importar(caminho, URL_TESTE) == 17
+    assert await _importar(banco, caminho) == 17
     async with banco.connection() as conn:
         async def um(sql):
             return (await (await conn.execute(sql)).fetchone())
@@ -91,16 +98,16 @@ async def test_importa_carga_inicial(banco, tmp_path):
 async def test_recusa_importar_duas_vezes(banco, tmp_path):
     caminho = tmp_path / "materiais.sqlite"
     _sqlite_etl(caminho)
-    importar(caminho, URL_TESTE)
+    await _importar(banco, caminho)
     with pytest.raises(ImportacaoInvalida, match="já foi importada"):
-        importar(caminho, URL_TESTE)
+        await _importar(banco, caminho)
 
 
 async def test_recusa_arquivo_que_nao_e_do_etl(banco, tmp_path):
     caminho = tmp_path / "outro.sqlite"
     sqlite3.connect(caminho).close()
     with pytest.raises(ImportacaoInvalida):
-        importar(caminho, URL_TESTE)
+        await _importar(banco, caminho)
 
 
 async def test_carrega_pdm_do_banco(banco, tmp_path):
@@ -108,7 +115,7 @@ async def test_carrega_pdm_do_banco(banco, tmp_path):
 
     caminho = tmp_path / "materiais.sqlite"
     _sqlite_etl(caminho)
-    importar(caminho, URL_TESTE)
+    await _importar(banco, caminho)
     async with banco.connection() as conn:
         pdm = await carregar_pdm(conn)
     classe = pdm.classe("PDM001")

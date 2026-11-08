@@ -23,7 +23,7 @@ RUN uv sync --frozen --no-dev ${PDM_SEMANTIC_EXTRA:+--extra semantic} ${CADASTRO
 COPY scripts ./scripts
 COPY tests/fixtures/pedidos_amostra.json ./tests/fixtures/pedidos_amostra.json
 
-RUN useradd --create-home --uid 10001 app && mkdir -p /auditoria /app/logs && chown app:app /auditoria /app/logs
+RUN useradd --create-home --uid 10001 app && mkdir -p /estado /auditoria /app/logs && chown app:app /estado /auditoria /app/logs
 USER app
 
 EXPOSE 8000

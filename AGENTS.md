@@ -1,5 +1,16 @@
 # cadastro-service
 
+## CSV/S3 runtime handoff
+
+The current integration branch adds `store/csv_store.py`: a private typed CSV-table archive with an
+in-memory SQLite query projection. Set exactly one of CADASTRO_ESTADO_URI (file:/// or s3://) and
+CADASTRO_DATABASE_URL (legacy PostgreSQL). No SQLite runtime database is persisted. S3 commits use
+conditional writes and reload on ETag changes; failed/stale writes roll back with 503/409.
+`cadastro-importar-csv --sqlite <seed>` bootstraps a new archive; the NCM loader supports this target.
+Use the s3 extra for S3. `CADASTRO_TEST_CSV=1 uv run pytest -q` runs the domain suite against disposable
+CSV state. Browser fixtures accept only a disposable file URI via CADASTRO_TEST_ESTADO_URI.
+Deployment handoff: parent `docs/deploy/REPASSE-MATHEUS.md`. No live AWS verification is claimed.
+
 Cadastro de materiais (Hackathon VX · Desafio 01). Domain rules and the problem briefing live in the
 parent repository's `AGENTS.md`; the approved plan is `docs/planos/pipeline-cadastro.md` there. This
 file covers only this service.

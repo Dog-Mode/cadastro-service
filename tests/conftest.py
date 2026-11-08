@@ -50,8 +50,14 @@ URL_TESTE = os.environ.get("CADASTRO_TEST_DATABASE_URL", "").strip()
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
-async def pool_teste():
+async def pool_teste(tmp_path_factory):
     """Fresh ``cadastro`` schema with every migration applied, shared by the session."""
+    if os.environ.get("CADASTRO_TEST_CSV") == "1":
+        from cadastro.store.csv_store import CsvPool, SnapshotStorage
+        pool = await CsvPool(SnapshotStorage((tmp_path_factory.mktemp("csv-state") / "estado.zip").as_uri())).open()
+        yield pool
+        await pool.close()
+        return
     if not URL_TESTE:
         pytest.skip("CADASTRO_TEST_DATABASE_URL não definido")
     with psycopg.connect(URL_TESTE, autocommit=True) as conn:
@@ -75,6 +81,13 @@ _TABELAS_DADOS = (
 @pytest_asyncio.fixture(loop_scope="session")
 async def banco(pool_teste):
     """Empty data tables before each test that uses the database."""
+    if os.environ.get("CADASTRO_TEST_CSV") == "1":
+        from cadastro.store.csv_store import projection
+        pool_teste.db.close()
+        pool_teste.db = projection()
+        pool_teste.etag = None
+        pool_teste.storage.path.unlink(missing_ok=True)
+        return pool_teste
     async with pool_teste.connection() as conn:
         await conn.execute(f"TRUNCATE {_TABELAS_DADOS} RESTART IDENTITY CASCADE")
     return pool_teste

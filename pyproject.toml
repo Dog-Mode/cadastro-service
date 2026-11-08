@@ -20,6 +20,7 @@ dependencies = [
 [project.scripts]
 cadastro-service = "cadastro.main:run"
 cadastro-importar = "cadastro.importacao.etl:main"
+cadastro-importar-csv = "cadastro.importacao.csv_seed:main"
 cadastro-carregar-ncm = "cadastro.importacao.ncm:main"
 cadastro-verificar-auditoria = "cadastro.enriquecimento.auditoria:main"
 

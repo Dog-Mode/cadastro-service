@@ -8,7 +8,7 @@ import logging
 
 from typing import Literal
 
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,8 @@ class Settings(BaseSettings):
 
     anthropic_api_key: SecretStr
     internal_service_token: SecretStr
-    cadastro_database_url: SecretStr
+    cadastro_database_url: SecretStr = SecretStr("")
+    cadastro_estado_uri: str = ""
     cadastro_llm_model_classifica: str
     cadastro_llm_model_extrai: str
     cadastro_llm_model_pergunta: str = ""
@@ -57,7 +58,6 @@ class Settings(BaseSettings):
     @field_validator(
         "anthropic_api_key",
         "internal_service_token",
-        "cadastro_database_url",
         "cadastro_llm_model_classifica",
         "cadastro_llm_model_extrai",
         "cadastro_enriquece_auditoria",
@@ -68,6 +68,12 @@ class Settings(BaseSettings):
         if not bruto.strip():
             raise ValueError("variável vazia")
         return value
+
+    @model_validator(mode="after")
+    def _persistencia(self):
+        if bool(self.cadastro_estado_uri.strip()) == bool(self.cadastro_database_url.get_secret_value().strip()):
+            raise ValueError("Configure apenas CADASTRO_ESTADO_URI ou CADASTRO_DATABASE_URL")
+        return self
 
 
 def carregar_settings() -> Settings:
@@ -83,7 +89,9 @@ def carregar_settings() -> Settings:
     try:
         return Settings()
     except ValidationError as e:
-        nomes = sorted({str(err["loc"][0]).upper() for err in e.errors()})
+        nomes = sorted({name for err in e.errors() for name in
+                        ([str(err["loc"][0]).upper()] if err["loc"] else
+                         ["CADASTRO_ESTADO_URI", "CADASTRO_DATABASE_URL"])})
         logger.error("Invalid configuration: %s", ", ".join(nomes))
         # `from None` keeps the validation error (which carries the input) out of tracebacks.
         raise ConfiguracaoInvalida(
