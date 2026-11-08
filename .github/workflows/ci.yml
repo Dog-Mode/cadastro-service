@@ -1,0 +1,142 @@
+name: Cadastro CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cadastro-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  REVISION: ${{ github.sha }}
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  STACK: ${{ vars.BACKEND_STACK_NAME }}
+  SERVICE: cadastro
+  IMAGE_PARAMETER: CadastroImageDigest
+
+jobs:
+  verify-and-deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_READ_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+      - uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2.1.7
+      - name: Build production image
+        env:
+          RAG_TOOLS_BUILD_CONTEXT: ${{ vars.RAG_TOOLS_BUILD_CONTEXT }}
+          PDM_SEMANTIC_MODEL_ID: ${{ vars.PDM_SEMANTIC_MODEL_ID }}
+          PDM_SEMANTIC_MODEL_REVISION: ${{ vars.PDM_SEMANTIC_MODEL_REVISION }}
+        run: |
+          [[ "$RAG_TOOLS_BUILD_CONTEXT" =~ ^[^[:space:]]+@sha256:[a-f0-9]{64}$ ]]
+          test -n "$PDM_SEMANTIC_MODEL_ID"
+          [[ "$PDM_SEMANTIC_MODEL_REVISION" =~ ^[a-f0-9]{40}$ ]]
+          docker build --platform linux/amd64 --build-context "ragtools=docker-image://$RAG_TOOLS_BUILD_CONTEXT" --build-arg PDM_SEMANTIC_EXTRA=1 --build-arg "PDM_SEMANTIC_MODEL_ID=$PDM_SEMANTIC_MODEL_ID" --build-arg "PDM_SEMANTIC_MODEL_REVISION=$PDM_SEMANTIC_MODEL_REVISION" --label "org.opencontainers.image.revision=$REVISION" -t "service-ci:$REVISION" .
+      - name: Test exact production image
+        run: |
+          test "$(docker image inspect "service-ci:$REVISION" --format '{{.Config.User}}')" = app
+          docker run --rm --user root --mount "type=bind,src=$PWD/tests,dst=/app/tests,readonly" --mount "type=bind,src=$PWD/openapi.json,dst=/app/openapi.json,readonly" --entrypoint sh "service-ci:$REVISION" -c "uv sync --frozen --extra semantic && /app/.venv/bin/python -m pytest -q"
+      - name: Verify packaged CPU semantic model
+        run: |
+          docker run --rm --cpus 2 --env OMP_NUM_THREADS=2 --env MKL_NUM_THREADS=2 --entrypoint /app/.venv/bin/python "service-ci:$REVISION" -c 'import torch; from cadastro_rag.embeddings import EmbeddingProvider; assert torch.__version__.endswith("+cpu") and torch.version.cuda is None; p=EmbeddingProvider(model="/models/pdm", device="cpu", batch_size=1, local_files_only=True, embedding_dimensions=1024, precision="float32"); assert p.encode(["peca para reduzir atrito em eixo giratorio"], "query", "").shape == (1,1024)'
+      - name: Check current main revision
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$REVISION"
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        if: github.event_name == 'push'
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+      - uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2.1.7
+        if: github.event_name == 'push'
+      - name: Publish tested image
+        if: github.event_name == 'push'
+        id: image
+        run: |
+          aws cloudformation describe-stacks --stack-name "$STACK" > "$RUNNER_TEMP/stack.json"
+          repository=$(jq -r '.Stacks[0].Outputs[] | select(.OutputKey == "CadastroRepositoryUri").OutputValue' "$RUNNER_TEMP/stack.json")
+          test -n "$repository" && test "$repository" != null
+          tag="git-$REVISION-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker tag "service-ci:$REVISION" "$repository:$tag"
+          docker push "$repository:$tag"
+          digest=$(aws ecr describe-images --repository-name "${repository#*/}" --image-ids "imageTag=$tag" --query 'imageDetails[0].imageDigest' --output text)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+      - name: Serialize guarded backend update
+        if: github.event_name == 'push'
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          changed=false
+          for attempt in $(seq 1 30); do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$REVISION"
+            aws cloudformation describe-stacks --stack-name "$STACK" > "$RUNNER_TEMP/before.json"
+            if jq -e '.Stacks[0].StackStatus | endswith("_IN_PROGRESS")' "$RUNNER_TEMP/before.json" >/dev/null; then sleep 20; continue; fi
+            jq -e '.Stacks[0].StackStatus | IN("CREATE_COMPLETE","UPDATE_COMPLETE","UPDATE_ROLLBACK_COMPLETE")' "$RUNNER_TEMP/before.json"
+            current=$(jq -r --arg key "$IMAGE_PARAMETER" '.Stacks[0].Parameters[] | select(.ParameterKey == $key).ParameterValue' "$RUNNER_TEMP/before.json")
+            if [ "$current" = "$DIGEST" ]; then changed=true; break; fi
+            jq --arg key "$IMAGE_PARAMETER" --arg digest "$DIGEST" '[.Stacks[0].Parameters[] | if .ParameterKey == $key then {ParameterKey:.ParameterKey,ParameterValue:$digest} else {ParameterKey:.ParameterKey,UsePreviousValue:true} end]' "$RUNNER_TEMP/before.json" > "$RUNNER_TEMP/parameters.json"
+            change_set="$SERVICE-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
+            if ! aws cloudformation create-change-set --stack-name "$STACK" --change-set-name "$change_set" --change-set-type UPDATE --use-previous-template --parameters "file://$RUNNER_TEMP/parameters.json" --capabilities CAPABILITY_IAM; then
+              aws cloudformation describe-stacks --stack-name "$STACK" > "$RUNNER_TEMP/race.json"
+              jq -e '.Stacks[0].StackStatus | endswith("_IN_PROGRESS")' "$RUNNER_TEMP/race.json"
+              sleep 20; continue
+            fi
+            if ! aws cloudformation wait change-set-create-complete --stack-name "$STACK" --change-set-name "$change_set"; then
+              aws cloudformation describe-stacks --stack-name "$STACK" > "$RUNNER_TEMP/race.json"
+              if jq -e --slurpfile previous "$RUNNER_TEMP/before.json" '.Stacks[0] | (.StackStatus | endswith("_IN_PROGRESS")) or .LastUpdatedTime != $previous[0].Stacks[0].LastUpdatedTime' "$RUNNER_TEMP/race.json" >/dev/null; then sleep 20; continue; fi
+              aws cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$change_set" --query StatusReason --output text
+              exit 1
+            fi
+            aws cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$change_set" > "$RUNNER_TEMP/plan.json"
+            jq -e '.Status == "CREATE_COMPLETE" and .ExecutionStatus == "AVAILABLE" and ([.Changes[].ResourceChange | [.LogicalResourceId,.Action,.ResourceType,.Replacement]] | sort) == [["Service","Modify","AWS::ECS::Service","False"],["TaskDefinition","Modify","AWS::ECS::TaskDefinition","True"]]' "$RUNNER_TEMP/plan.json"
+            aws cloudformation describe-stacks --stack-name "$STACK" > "$RUNNER_TEMP/current.json"
+            if ! jq -e --slurpfile previous "$RUNNER_TEMP/before.json" '.Stacks[0] | .StackStatus == $previous[0].Stacks[0].StackStatus and .LastUpdatedTime == $previous[0].Stacks[0].LastUpdatedTime' "$RUNNER_TEMP/current.json" >/dev/null; then
+              aws cloudformation delete-change-set --stack-name "$STACK" --change-set-name "$change_set"
+              sleep 20; continue
+            fi
+            if aws cloudformation execute-change-set --stack-name "$STACK" --change-set-name "$change_set"; then changed=true; break; fi
+            aws cloudformation describe-stacks --stack-name "$STACK" > "$RUNNER_TEMP/race.json"
+            jq -e '.Stacks[0].StackStatus | endswith("_IN_PROGRESS")' "$RUNNER_TEMP/race.json"
+            sleep 20
+          done
+          test "$changed" = true
+          aws cloudformation wait stack-update-complete --stack-name "$STACK"
+      - name: Verify integrated service image and stable runtime
+        if: github.event_name == 'push'
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+          REPOSITORY: ${{ steps.image.outputs.repository }}
+        run: |
+          aws cloudformation describe-stacks --stack-name "$STACK" > "$RUNNER_TEMP/after.json"
+          jq -e --arg key "$IMAGE_PARAMETER" --arg digest "$DIGEST" '.Stacks[0].Parameters[] | select(.ParameterKey == $key) | .ParameterValue == $digest' "$RUNNER_TEMP/after.json"
+          cluster=$(jq -r '.Stacks[0].Outputs[] | select(.OutputKey == "ClusterName").OutputValue' "$RUNNER_TEMP/after.json")
+          service=$(jq -r '.Stacks[0].Outputs[] | select(.OutputKey == "ServiceName").OutputValue' "$RUNNER_TEMP/after.json")
+          definition=$(jq -r '.Stacks[0].Outputs[] | select(.OutputKey == "TaskDefinitionArn").OutputValue' "$RUNNER_TEMP/after.json")
+          aws ecs wait services-stable --cluster "$cluster" --services "$service"
+          aws ecs describe-services --cluster "$cluster" --services "$service" | jq -e '.failures == [] and (.services[0] | .desiredCount == 1 and .runningCount == 1 and .pendingCount == 0 and (.deployments | length) == 1 and .deployments[0].rolloutState == "COMPLETED")'
+          aws ecs describe-task-definition --task-definition "$definition" | jq -e --arg name "$SERVICE" --arg image "$REPOSITORY@$DIGEST" '[.taskDefinition.containerDefinitions[] | select(.name == $name)] | length == 1 and .[0].image == $image and .[0].user == "10001:10001" and .[0].essential and (.[0].healthCheck.command | length) > 0'
