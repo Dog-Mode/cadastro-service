@@ -144,3 +144,13 @@ Class-search policy `class-name-prefix-v1`: alphabetic name prefixes of at least
 Policy update `class-name-prefix-v2` (user request): only noun/qualifier are indexed, alphabetic prefixes start at two letters, and every relevant lexical term must match a name. Full PDM ids use a separate exact lookup. With a configured cached local model, empty lexical results invoke semantic retrieval of those same name documents. No attributes, units, NCM, materials or umbrella lists enter this index. Optional `semantic` installation and `CADASTRO_PDM_SEMANTIC_MODEL`/`REVISION`/`DEVICE` configure it; absent configuration explicitly leaves lexical-only operation. Weights are local-only and no LSA substitution occurs on failure. Backend failure answers 503. The local preview model is configurable, not a declared model winner. Unit doubles test routing only; the local neural diagnostic is separate.
 
 Compose forwards the PDM semantic settings. Set PDM_SEMANTIC_EXTRA=1 when building a neural-enabled image; default builds stay lexical-only. Model weights must be cached separately; no model download occurs during a request. The real local preview currently uses Qwen0.6B with its configured query instruction, decoded to an actual newline and applied once. Short title-only semantic diagnostics are exploratory and are not comparable to the historical full-document benchmark.
+
+## Disposable browser integration fixture
+
+`uv run python scripts/browser_integration.py` seeds a fresh database selected by
+`CADASTRO_TEST_DATABASE_URL` and serves the real pipeline on loopback port 18088. It refuses a
+nonempty material table. The default LLM is scripted; PostgreSQL, native retrieval, decisions,
+evidence, audit, writes and outbox remain real. The NCM table is explicitly a test fixture.
+`--claude --modelo <id>` opts into at most three paid model calls using the process key; no dotenv
+is loaded by the script. Never point this fixture at production or reuse its fixed internal token.
+The frontend's `docs/integracao-cadastro.md` describes the signed Rust test gateway and browser suite.
