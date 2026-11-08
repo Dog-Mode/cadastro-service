@@ -121,3 +121,5 @@ event per material. Nothing is ever deleted: master data changes status.
 
 ## PDM read API
 Authenticated User reads `GET /v1/pdm` and `GET /v1/pdm/classes?q=...&limite=10` use the loaded service PDM, not a synthetic dataset. Class search uses Rag-Tools BM25 without neural loading. Scores are relevance only. The local package source is `../Rag-Tools`; container builds require `docker build --build-context ragtools=../Rag-Tools -t dogmode-cadastro .`. Compose provides that named context. Only source/metadata enter the library context; no `.env`, artifacts or datasets. Global PDM rules and original workbook row locations are unavailable in this projection (`regras=[]`, `fonte.linha=0`).
+
+Class-search policy `class-name-prefix-v1`: alphabetic name prefixes of at least three characters may expand against the loaded class-name vocabulary. Joint query coverage ranks before BM25 score. Codes, numbers and part numbers stay exact. Returned `expansoes` records expansions; retrieval still does not confirm a class or identity. This policy does not modify historical Rag-Tools benchmarks.

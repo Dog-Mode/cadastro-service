@@ -30,3 +30,21 @@ async def test_schema_search_authorization_and_boundaries(settings, consulta):
         assert (await client.get("/v1/pdm/classes?q=a&limite=1000", headers=headers())).status_code == 422
         assert (await client.get("/v1/pdm/classes?q=", headers=headers())).status_code == 422
     assert consulta.index.describe()["loaded"] is False
+
+
+@pytest.mark.parametrize("query", ["par sex", "PAR SEX", "paraf sex", "parafuso sextavado"])
+def test_class_name_prefixes_rank_joint_match_first(query):
+    classes = [ClassePdm("PDM001", "PARAFUSO", "SEXTAVADO", "FIX", "UN", "ATRIBUTOS"),
+               ClassePdm("PDM005", "PORCA", "SEXTAVADA", "FIX", "UN", "ATRIBUTOS"),
+               ClassePdm("PDM080", "MOTOR", "PARTIDA", "MOT", "UN", "ATRIBUTOS")]
+    search = ConsultaPdm(Pdm({c.id_pdm:c for c in classes}, frozenset({"UN"})))
+    result = search.buscar(query)
+    assert result[0]["classe"]["id"] == "PDM001"
+    assert {"PARAFUSO", "SEXTAVADO"} <= set(result[0]["termos"])
+    assert search.index.describe()["loaded"] is False
+
+
+def test_prefix_expansion_does_not_guess_short_tokens_or_codes(consulta):
+    assert consulta.buscar("pa se") == []
+    assert consulta.buscar("PDM00") == []
+    assert consulta.buscar("PDM001")[0]["classe"]["id"] == "PDM001"
