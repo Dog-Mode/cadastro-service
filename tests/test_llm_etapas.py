@@ -204,7 +204,7 @@ def _spec_vazia():
 async def test_llm_real_classifica_servico_e_fora_do_pdm():
     from cadastro.llm.cliente import ClienteAnthropic
 
-    modelo = os.environ.get("CADASTRO_LLM_MODEL_CLASSIFICA", "claude-opus-5-5")
+    modelo = os.environ.get("CADASTRO_LLM_MODEL_CLASSIFICA", "claude-sonnet-5-5")
     llm = ClienteAnthropic(os.environ["ANTHROPIC_API_KEY"], 120.0, limite_chamadas=3)
     servico = await classificar("licença de software de cad por 12 meses", None, None, PDM, HEUR, llm, modelo)
     notebook = await classificar("notebook 16gb ram para o técnico de automação", None, None, PDM, HEUR, llm, modelo)
