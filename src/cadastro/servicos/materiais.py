@@ -19,6 +19,7 @@ from cadastro.orquestrador.pipeline import FILA_ITEM_NOVO, FILA_SEM_PDM, Context
 from cadastro.pdm.modelo import ClassePdm
 from cadastro.servicos.comum import conflito, evento, jsonb, nao_encontrado, todos, um
 from cadastro.store.eventos import dados_material
+from cadastro.store.publication import approved_payload, synchronize
 from cadastro.validacao.aplicabilidade import atributos_decisivos
 from cadastro.validacao.regras import ContextoValidacao, descricao_padrao, v15_bloqueio, v16_proposta, validar
 
@@ -96,6 +97,7 @@ def _especificacao_aprovada(base: Especificacao, corpo: NovoMaterial, aprovador:
 
 async def criar(ctx: Contexto, corpo: NovoMaterial, quem: Identidade) -> dict:
     """Create a material from a queued request (cadastrista only)."""
+    await synchronize(ctx)
     async with ctx.pool.connection() as conn, conn.transaction():
         p = await um(conn, "SELECT * FROM pedido WHERE id = ?", (corpo.pedido_id,))
         if p is None:
@@ -141,7 +143,10 @@ async def criar(ctx: Contexto, corpo: NovoMaterial, quem: Identidade) -> dict:
         await _gravar_atributos(conn, codigo, spec.atributos, quem.usuario_id)
         material = await um(conn, "SELECT * FROM material WHERE codigo = ?", (codigo,))
         atributos = await todos(conn, "SELECT * FROM material_atributo WHERE codigo = ?", (codigo,))
-        await evento(conn, "material.criado", codigo, 1, dados_material(material, atributos))
+        version = await um(conn, "SELECT value FROM sequence WHERE name = 'shared_base_version'")
+        payload = dados_material(material, atributos)
+        payload["publicacao"] = approved_payload(material, p["id"], quem.usuario_id, version["value"] if version else 0)
+        await evento(conn, "material.criado", codigo, 1, payload)
         await conn.execute("UPDATE pedido SET status = 'CONCLUIDO', fila = NULL, codigo_material = ?, versao = versao + 1, "
                            "atualizado_em = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now') WHERE id = ?", (codigo, p["id"]))
         await conn.execute(

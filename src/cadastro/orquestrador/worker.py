@@ -3,6 +3,7 @@
 import asyncio
 import logging
 
+from cadastro.store.publication import synchronize
 from cadastro.orquestrador.pipeline import Contexto, processar_pedido
 from cadastro.orquestrador.saneamento import processar_lote
 
@@ -53,6 +54,7 @@ async def loop_worker(ctx: Contexto, intervalo_s: float) -> None:
     logger.info("Worker started (poll every %.1fs)", intervalo_s)
     while True:
         try:
+            await synchronize(ctx)
             pedidos = await processar_pendentes(ctx)
             lote = await processar_lote(ctx)
             if not pedidos and lote is None:

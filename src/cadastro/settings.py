@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     anthropic_api_key: SecretStr
     internal_service_token: SecretStr
+    cadastro_vigente_uri: str = ""
+    cadastro_publicacao_prefixo: str = ""
     cadastro_storage_uri: str = "runs/cadastro/state.zip"
     cadastro_llm_model_classifica: str
     cadastro_llm_model_extrai: str
