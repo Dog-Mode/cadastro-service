@@ -46,6 +46,12 @@ dev = [
 
 [tool.uv.sources]
 cadastro-rag-mvp = { path = "../Rag-Tools" }
+torch = { index = "pytorch-cpu", marker = "sys_platform == 'linux'" }
 
 [project.optional-dependencies]
-semantic = ["sentence-transformers>=3,<6"]
+semantic = ["sentence-transformers>=3,<6", "torch==2.15.0"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

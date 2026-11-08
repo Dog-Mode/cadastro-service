@@ -52,6 +52,7 @@ def create_app(
         app.state.consulta_pdm = await asyncio.to_thread(ConsultaPdm, pdm, semantic_factory(
             settings.cadastro_pdm_semantic_model, settings.cadastro_pdm_semantic_revision,
             settings.cadastro_pdm_semantic_device, settings.cadastro_pdm_semantic_query_prompt))
+        await asyncio.to_thread(app.state.consulta_pdm.warm)
         app.state.ctx = Contexto(
             pool=app.state.pool, settings=settings, pdm=pdm, heuristica=HeuristicaClasse(pdm),
             llm=app.state.llm, portas=app.state.portas, allowlist=app.state.allowlist,
